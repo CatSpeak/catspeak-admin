@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ensureUtcSuffix, formatDateTime, getLocalIsoDateString } from "./utils";
-import { validateRasterImageFile } from "./fileValidation";
+import { validateImportListFile, validateRasterImageFile } from "./fileValidation";
 import { isProtectedMediaUrl } from "./authenticatedMedia";
 
 describe("admin utils timezone & security helpers", () => {
@@ -24,6 +24,19 @@ describe("admin utils timezone & security helpers", () => {
 
     expect(validateRasterImageFile(svg).valid).toBe(false);
     expect(validateRasterImageFile(png).valid).toBe(true);
+  });
+
+  it("validates spreadsheet/doc import files and rejects dangerous or oversized uploads", () => {
+    const csv = new File(["a@b.com"], "recipients.csv", { type: "text/csv" });
+    const exe = new File(["mz"], "payload.exe", { type: "application/octet-stream" });
+    const emptyCsv = new File([], "empty.csv", { type: "text/csv" });
+
+    expect(validateImportListFile(csv).valid).toBe(true);
+    expect(validateImportListFile(exe)).toEqual({ valid: false, reason: "type" });
+    expect(validateImportListFile(emptyCsv)).toEqual({
+      valid: false,
+      reason: "empty",
+    });
   });
 
   it("detects protected admin/payment/instructor media routes", () => {

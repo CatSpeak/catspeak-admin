@@ -16,7 +16,7 @@ import BugReportsSummaryCards from "../components/BugReportsSummaryCards"
 
 export default function BugReportsPage() {
   const { t } = useLanguage()
-  const bugT = (t as any).bugReports || {}
+  const bugT = (t as { bugReports?: Record<string, string> }).bugReports || {}
   const navigate = useNavigate()
 
   const [searchKeyword, setSearchKeyword] = useState("")

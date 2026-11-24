@@ -48,26 +48,40 @@ export default function VoucherCreatePage() {
     }
   }, [])
 
+  type LocationVoucherState = {
+    voucher?: VoucherListItem | VoucherDetailDto
+    editVoucher?: VoucherListItem | VoucherDetailDto
+    editId?: number | string
+  } | null
+
+  type VoucherWithRelations = Partial<VoucherDetailDto & VoucherListItem> & {
+    courses?: Array<{ id: number }>
+    classes?: Array<{ id: number }>
+    courseIds?: number[]
+    classIds?: number[]
+    isOnlyNewUser?: boolean
+    isNotCombineOther?: boolean
+    minLearners?: number | null
+    perUserLimit?: number | null
+    dailyLimit?: number | null
+  }
+
   // Voucher passed via location.state (e.g. from table action "Sửa")
-  const stateVoucher =
-    (
-      location.state as {
-        voucher?: VoucherListItem | VoucherDetailDto
-        editVoucher?: VoucherListItem | VoucherDetailDto
-        editId?: number | string
-      } | null
-    )?.voucher ||
-    (location.state as any)?.editVoucher ||
+  const locationState = location.state as LocationVoucherState
+  const stateVoucher = (
+    locationState?.voucher ||
+    locationState?.editVoucher ||
     null
+  ) as VoucherWithRelations | null
 
   const editId = useMemo(() => {
-    const rawStateId = (location.state as any)?.editId
+    const rawStateId = locationState?.editId
     if (rawStateId && !isNaN(Number(rawStateId))) return Number(rawStateId)
     if (stateVoucher?.id && !isNaN(Number(stateVoucher.id)))
       return Number(stateVoucher.id)
     if (paramId && !isNaN(Number(paramId))) return Number(paramId)
     return null
-  }, [location.state, stateVoucher, paramId])
+  }, [locationState?.editId, stateVoucher, paramId])
 
   const isEditMode = Boolean(editId && editId > 0)
 
@@ -87,7 +101,7 @@ export default function VoucherCreatePage() {
     "Percentage" | "FixedAmount"
   >(() =>
     stateVoucher?.discountType === "FixedAmount" ||
-    stateVoucher?.discountType === 2
+    Number(stateVoucher?.discountType) === 2
       ? "FixedAmount"
       : "Percentage",
   )
@@ -116,60 +130,47 @@ export default function VoucherCreatePage() {
   >(() => {
     if (
       stateVoucher?.scopeType === "SpecificCourses" ||
-      stateVoucher?.scopeType === 2
+      Number(stateVoucher?.scopeType) === 2
     )
       return "SpecificCourses"
     if (
       stateVoucher?.scopeType === "SpecificClasses" ||
-      stateVoucher?.scopeType === 3
+      Number(stateVoucher?.scopeType) === 3
     )
       return "SpecificClasses"
     return "All"
   })
   const [courseIds, setCourseIds] = useState<number[]>(() => {
-    if (
-      (stateVoucher as any)?.courses &&
-      Array.isArray((stateVoucher as any).courses)
-    ) {
-      return (stateVoucher as any).courses.map((c: any) => c.id)
+    if (stateVoucher?.courses && Array.isArray(stateVoucher.courses)) {
+      return stateVoucher.courses.map((c) => c.id)
     }
-    if (
-      (stateVoucher as any)?.courseIds &&
-      Array.isArray((stateVoucher as any).courseIds)
-    ) {
-      return (stateVoucher as any).courseIds
+    if (stateVoucher?.courseIds && Array.isArray(stateVoucher.courseIds)) {
+      return stateVoucher.courseIds
     }
     return []
   })
   const [classIds, setClassIds] = useState<number[]>(() => {
-    if (
-      (stateVoucher as any)?.classes &&
-      Array.isArray((stateVoucher as any).classes)
-    ) {
-      return (stateVoucher as any).classes.map((cl: any) => cl.id)
+    if (stateVoucher?.classes && Array.isArray(stateVoucher.classes)) {
+      return stateVoucher.classes.map((cl) => cl.id)
     }
-    if (
-      (stateVoucher as any)?.classIds &&
-      Array.isArray((stateVoucher as any).classIds)
-    ) {
-      return (stateVoucher as any).classIds
+    if (stateVoucher?.classIds && Array.isArray(stateVoucher.classIds)) {
+      return stateVoucher.classIds
     }
     return []
   })
   const [isOnlyNewUser, setIsOnlyNewUser] = useState<boolean>(() =>
-    (stateVoucher as any)?.isOnlyNewUser !== undefined
-      ? Boolean((stateVoucher as any).isOnlyNewUser)
+    stateVoucher?.isOnlyNewUser !== undefined
+      ? Boolean(stateVoucher.isOnlyNewUser)
       : false,
   )
   const [isNotCombineOther, setIsNotCombineOther] = useState<boolean>(() =>
-    (stateVoucher as any)?.isNotCombineOther !== undefined
-      ? Boolean((stateVoucher as any).isNotCombineOther)
+    stateVoucher?.isNotCombineOther !== undefined
+      ? Boolean(stateVoucher.isNotCombineOther)
       : true,
   )
   const [minLearners, setMinLearners] = useState<number>(() =>
-    (stateVoucher as any)?.minLearners !== undefined &&
-    (stateVoucher as any)?.minLearners !== null
-      ? Number((stateVoucher as any).minLearners)
+    stateVoucher?.minLearners !== undefined && stateVoucher?.minLearners !== null
+      ? Number(stateVoucher.minLearners)
       : 1,
   )
 
@@ -213,15 +214,15 @@ export default function VoucherCreatePage() {
       : "",
   )
   const [perUserLimit, setPerUserLimit] = useState<string>(() =>
-    (stateVoucher as any)?.perUserLimit !== undefined &&
-    (stateVoucher as any)?.perUserLimit !== null
-      ? String((stateVoucher as any).perUserLimit)
+    stateVoucher?.perUserLimit !== undefined &&
+    stateVoucher?.perUserLimit !== null
+      ? String(stateVoucher.perUserLimit)
       : "",
   )
   const [dailyLimit, setDailyLimit] = useState<string>(() =>
-    (stateVoucher as any)?.dailyLimit !== undefined &&
-    (stateVoucher as any)?.dailyLimit !== null
-      ? String((stateVoucher as any).dailyLimit)
+    stateVoucher?.dailyLimit !== undefined &&
+    stateVoucher?.dailyLimit !== null
+      ? String(stateVoucher.dailyLimit)
       : "",
   )
   // const [maxBudget, setMaxBudget] = useState<string>(() =>
@@ -285,7 +286,7 @@ export default function VoucherCreatePage() {
 
   // Helper to populate form fields from a voucher object
   const applyVoucherData = useCallback(
-    (v: Partial<VoucherDetailDto & VoucherListItem>) => {
+    (v: VoucherWithRelations) => {
       if (!v) return
 
       if (v.code) setCode(v.code)
@@ -293,7 +294,7 @@ export default function VoucherCreatePage() {
       if (v.description !== undefined && v.description !== null)
         setDescription(v.description)
 
-      if (v.discountType === "FixedAmount" || (v.discountType as any) === 2) {
+      if (v.discountType === "FixedAmount" || Number(v.discountType) === 2) {
         setDiscountType("FixedAmount")
       } else {
         setDiscountType("Percentage")
@@ -318,11 +319,11 @@ export default function VoucherCreatePage() {
         setMinLearners(Number(v.minLearners))
       }
 
-      if (v.scopeType === "SpecificCourses" || (v.scopeType as any) === 2) {
+      if (v.scopeType === "SpecificCourses" || Number(v.scopeType) === 2) {
         setScopeType("SpecificCourses")
       } else if (
         v.scopeType === "SpecificClasses" ||
-        (v.scopeType as any) === 3
+        Number(v.scopeType) === 3
       ) {
         setScopeType("SpecificClasses")
       } else {
@@ -331,14 +332,14 @@ export default function VoucherCreatePage() {
 
       if (v.courses && Array.isArray(v.courses)) {
         setCourseIds(v.courses.map((c) => c.id))
-      } else if ((v as any).courseIds && Array.isArray((v as any).courseIds)) {
-        setCourseIds((v as any).courseIds)
+      } else if (v.courseIds && Array.isArray(v.courseIds)) {
+        setCourseIds(v.courseIds)
       }
 
       if (v.classes && Array.isArray(v.classes)) {
         setClassIds(v.classes.map((cl) => cl.id))
-      } else if ((v as any).classIds && Array.isArray((v as any).classIds)) {
-        setClassIds((v as any).classIds)
+      } else if (v.classIds && Array.isArray(v.classIds)) {
+        setClassIds(v.classIds)
       }
 
       if (v.isOnlyNewUser !== undefined) {

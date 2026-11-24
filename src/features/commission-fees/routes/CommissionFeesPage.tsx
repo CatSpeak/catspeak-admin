@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { Plus, Trash2, Save, AlertCircle, Info, RefreshCw, Coins, Calculator } from "lucide-react";
 import { PageHeader } from "../../../components/ui/PageHeader";
 import Breadcrumb from "../../../components/ui/Breadcrumb";
@@ -28,7 +28,7 @@ const CommissionFeesPage: React.FC = () => {
   const { runLocked: runTuitionLocked } = useSubmitLock();
   const { runLocked: runTiersLocked } = useSubmitLock();
 
-  const fetchTuitionConfig = async () => {
+  const fetchTuitionConfig = useCallback(async () => {
     try {
       setTuitionLoading(true);
       const data = await getTuitionFeeConfig();
@@ -42,7 +42,7 @@ const CommissionFeesPage: React.FC = () => {
     } finally {
       setTuitionLoading(false);
     }
-  };
+  }, [addToast]);
 
   const handleSaveTuitionConfig = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,7 +64,7 @@ const CommissionFeesPage: React.FC = () => {
     });
   };
 
-  const fetchTiers = async () => {
+  const fetchTiers = useCallback(async () => {
     try {
       setLoading(true);
       const data = await getCommissionTiers();
@@ -81,12 +81,12 @@ const CommissionFeesPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [addToast]);
 
   useEffect(() => {
     fetchTiers();
     fetchTuitionConfig();
-  }, []);
+  }, [fetchTiers, fetchTuitionConfig]);
 
   // Validation rules for tiers
   const validationErrors = useMemo(() => {

@@ -1,9 +1,24 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import axios from "axios";
+import axios, {
+  AxiosHeaders,
+  type AxiosAdapter,
+  type InternalAxiosRequestConfig,
+} from "axios";
 import { axiosClient, ensureValidAccessToken } from "./axios";
 import { useAuthStore } from "../stores/authStore";
 import type { AuthUser, AuthResponse } from "../features/auth/types";
 import * as refreshApi from "../features/auth/api/refreshToken";
+
+interface ResponseInterceptorHandler {
+  rejected: (error: unknown) => Promise<unknown>;
+}
+
+const getResponseInterceptor = () =>
+  (
+    axiosClient.interceptors.response as unknown as {
+      handlers: ResponseInterceptorHandler[];
+    }
+  ).handlers[0];
 
 describe("axiosClient response interceptor & refresh token", () => {
   const adminUser: AuthUser = {
@@ -33,7 +48,7 @@ describe("axiosClient response interceptor & refresh token", () => {
 
     // We can directly test interceptor reject handling
     await expect(
-      (axiosClient.interceptors.response as any).handlers[0].rejected(mockError),
+      getResponseInterceptor().rejected(mockError),
     ).rejects.toEqual(mockError);
 
     expect(requestRefreshTokenSpy).not.toHaveBeenCalled();
@@ -60,17 +75,19 @@ describe("axiosClient response interceptor & refresh token", () => {
       data: { success: true },
     });
 
-    const originalRequest: any = {
+    const adapter: AxiosAdapter = async (config) => ({
+      data: { success: true },
+      status: 200,
+      statusText: "OK",
+      headers: {},
+      config,
+    });
+
+    const originalRequest: Partial<InternalAxiosRequestConfig> = {
       baseURL: "http://localhost",
       url: "/admin/users",
-      headers: {},
-      adapter: async (config: any) => ({
-        data: { success: true },
-        status: 200,
-        statusText: "OK",
-        headers: {},
-        config,
-      }),
+      headers: new AxiosHeaders(),
+      adapter,
     };
 
     const mockError = {
@@ -78,7 +95,7 @@ describe("axiosClient response interceptor & refresh token", () => {
       config: originalRequest,
     };
 
-    const responseHandler = (axiosClient.interceptors.response as any).handlers[0];
+    const responseHandler = getResponseInterceptor();
     await responseHandler.rejected(mockError);
 
     expect(requestRefreshTokenSpy).toHaveBeenCalledWith({
@@ -100,9 +117,9 @@ describe("axiosClient response interceptor & refresh token", () => {
       new Error("Invalid refresh token"),
     );
 
-    const originalRequest = {
+    const originalRequest: { url: string; headers: Record<string, string> } = {
       url: "/admin/rooms",
-      headers: {} as any,
+      headers: {},
     };
 
     const mockError = {
@@ -110,7 +127,7 @@ describe("axiosClient response interceptor & refresh token", () => {
       config: originalRequest,
     };
 
-    const responseHandler = (axiosClient.interceptors.response as any).handlers[0];
+    const responseHandler = getResponseInterceptor();
     await expect(responseHandler.rejected(mockError)).rejects.toThrow(
       "Invalid refresh token",
     );
@@ -135,7 +152,7 @@ describe("axiosClient response interceptor & refresh token", () => {
       .spyOn(refreshApi, "requestRefreshToken")
       .mockReturnValue(refreshPromise);
 
-    const adapterMock = vi.fn(async (config: any) => ({
+    const adapterMock = vi.fn(async (config: InternalAxiosRequestConfig) => ({
       data: { url: config.url },
       status: 200,
       statusText: "OK",
@@ -143,20 +160,24 @@ describe("axiosClient response interceptor & refresh token", () => {
       config,
     }));
 
-    const req1: any = {
+    const req1: Partial<InternalAxiosRequestConfig> & {
+      headers: AxiosHeaders;
+    } = {
       baseURL: "http://localhost",
       url: "/api/endpoint1",
-      headers: {},
+      headers: new AxiosHeaders(),
       adapter: adapterMock,
     };
-    const req2: any = {
+    const req2: Partial<InternalAxiosRequestConfig> & {
+      headers: AxiosHeaders;
+    } = {
       baseURL: "http://localhost",
       url: "/api/endpoint2",
-      headers: {},
+      headers: new AxiosHeaders(),
       adapter: adapterMock,
     };
 
-    const responseHandler = (axiosClient.interceptors.response as any).handlers[0];
+    const responseHandler = getResponseInterceptor();
 
     // Fire two 401s concurrently
     const p1 = responseHandler.rejected({ response: { status: 401 }, config: req1 });
@@ -173,11 +194,13 @@ describe("axiosClient response interceptor & refresh token", () => {
       user: adminUser,
     });
 
-    const [res1, res2] = await Promise.all([p1, p2]);
+    const [res1, res2] = (await Promise.all([p1, p2])) as Array<{
+      data: { url: string };
+    }>;
     expect(res1.data.url).toBe("/api/endpoint1");
     expect(res2.data.url).toBe("/api/endpoint2");
-    expect(req1.headers.Authorization).toBe("Bearer new-token-123");
-    expect(req2.headers.Authorization).toBe("Bearer new-token-123");
+    expect(req1.headers.get("Authorization")).toBe("Bearer new-token-123");
+    expect(req2.headers.get("Authorization")).toBe("Bearer new-token-123");
   });
 
   it("logs out immediately on 401 TOKEN_REVOKED without refreshing", async () => {

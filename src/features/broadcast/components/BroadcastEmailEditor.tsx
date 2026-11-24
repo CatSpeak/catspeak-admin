@@ -37,11 +37,28 @@ const GMAIL_EMAIL_CONTENT_STYLE = `
   th, td { border: 1px solid #e0e0e0; padding: 8px; text-align: left; }
 `;
 
+interface TinyMceEditorInstance {
+  insertContent: (content: string) => void;
+}
+
+interface TinyMceWindow {
+  tinymce?: {
+    activeEditor?: {
+      editorUpload?: {
+        blobCache?: {
+          create: (id: string, file: File, base64: string) => { blobUri: () => string };
+          add: (blobInfo: { blobUri: () => string }) => void;
+        };
+      };
+    };
+  };
+}
+
 export const BroadcastEmailEditor = forwardRef<
   BroadcastEmailEditorRef,
   BroadcastEmailEditorProps
 >(({ value, onChange, placeholder = "Nội dung email...", minHeight = 380 }, ref) => {
-  const editorRef = useRef<any>(null);
+  const editorRef = useRef<TinyMceEditorInstance | null>(null);
 
   useImperativeHandle(ref, () => ({
     insertText: (text: string) => {
@@ -106,7 +123,11 @@ export const BroadcastEmailEditor = forwardRef<
 
           /* Local File & Image Picker Callback */
           file_picker_types: "image media file",
-          file_picker_callback: (cb: any, _value: any, meta: any) => {
+          file_picker_callback: (
+            cb: (url: string, meta?: { title?: string; alt?: string }) => void,
+            _value: string,
+            meta: { filetype?: string },
+          ) => {
             const input = document.createElement("input");
             input.setAttribute("type", "file");
             if (meta.filetype === "image") {
@@ -122,7 +143,8 @@ export const BroadcastEmailEditor = forwardRef<
               const reader = new FileReader();
               reader.onload = function () {
                 const id = "blobid" + new Date().getTime();
-                const blobCache = (window as any).tinymce.activeEditor.editorUpload.blobCache;
+                const blobCache = (window as unknown as TinyMceWindow).tinymce?.activeEditor?.editorUpload?.blobCache;
+                if (!blobCache) return;
                 const base64 = (reader.result as string).split(",")[1];
                 const blobInfo = blobCache.create(id, file, base64);
                 blobCache.add(blobInfo);
@@ -135,7 +157,7 @@ export const BroadcastEmailEditor = forwardRef<
             input.click();
           },
 
-          setup: (editor: any) => {
+          setup: (editor: TinyMceEditorInstance) => {
             editorRef.current = editor;
           },
         }}

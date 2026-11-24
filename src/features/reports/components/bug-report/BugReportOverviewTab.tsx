@@ -84,14 +84,22 @@ function AuthenticatedVideoTile({
   )
 }
 
+interface BugReportDeviceInfo {
+  browser?: string
+  os?: string
+  screenResolution?: string
+  timeZone?: string
+  timezone?: string
+}
+
 interface BugReportOverviewTabProps {
   report: BugReportDetail
-  parsedDevice: any
+  parsedDevice: BugReportDeviceInfo | null
   /** Legacy prop: all attachment URLs (images and/or videos). */
   parsedScreenshots?: string[]
   images?: string[]
   videos?: string[]
-  bugT: any
+  bugT: Record<string, string | undefined>
   onPreviewImage: (url: string) => void
   onPreviewVideo?: (url: string) => void
 }

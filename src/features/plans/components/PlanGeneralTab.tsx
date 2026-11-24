@@ -287,7 +287,8 @@ const PlanGeneralTab: React.FC<PlanGeneralTabProps> = ({
                       const otherPlans = plans.data
                         .filter((p) => p.planId !== plan.planId)
                         .sort((a, b) => a.displayOrder - b.displayOrder);
-                      const previewPlans = [...otherPlans];
+                      type PreviewPlan = Plan & { isCurrentEditing?: boolean };
+                      const previewPlans: PreviewPlan[] = [...otherPlans];
 
                       // Insert current plan at displayOrder - 1
                       const insertIndex = Math.max(
@@ -298,9 +299,9 @@ const PlanGeneralTab: React.FC<PlanGeneralTabProps> = ({
                         ...plan,
                         planName: plan.planName || "New Plan",
                         isCurrentEditing: true,
-                      } as any);
+                      });
 
-                      return previewPlans.map((p: any, idx) => (
+                      return previewPlans.map((p, idx) => (
                         <div
                           key={p.planId === plan.planId ? "current" : p.planId}
                           className={`flex-shrink-0 w-28 h-20 rounded-lg border flex flex-col items-center justify-center p-2 text-center transition-all ${
@@ -390,7 +391,9 @@ const PlanGeneralTab: React.FC<PlanGeneralTabProps> = ({
                     />
                     <select
                       value={currencyType}
-                      onChange={(e) => setCurrencyType(e.target.value as any)}
+                      onChange={(e) =>
+                        setCurrencyType(e.target.value as "VND" | "USD" | "CNY")
+                      }
                       className="px-2 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary"
                     >
                       <option value="VND">VND</option>

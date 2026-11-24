@@ -103,14 +103,14 @@ export function formatDateToDisplay(value?: string | Date | null): string {
   if (!trimmed) return "";
 
   // Already DD/MM/YYYY
-  const ddmmyyyyMatch = trimmed.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  const ddmmyyyyMatch = trimmed.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
   if (ddmmyyyyMatch) {
     const [, d, m, y] = ddmmyyyyMatch;
     return `${d.padStart(2, "0")}/${m.padStart(2, "0")}/${y}`;
   }
 
   // YYYY-MM-DD or ISO string
-  const yyyymmddMatch = trimmed.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+  const yyyymmddMatch = trimmed.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})/);
   if (yyyymmddMatch) {
     const [, y, m, d] = yyyymmddMatch;
     return `${d.padStart(2, "0")}/${m.padStart(2, "0")}/${y}`;
@@ -134,14 +134,14 @@ export function parseDateToIsoDate(value?: string | null): string | undefined {
   if (!trimmed) return undefined;
 
   // DD/MM/YYYY or DD-MM-YYYY
-  const ddmmyyyyMatch = trimmed.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  const ddmmyyyyMatch = trimmed.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
   if (ddmmyyyyMatch) {
     const [, d, m, y] = ddmmyyyyMatch;
     return `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
   }
 
   // YYYY-MM-DD
-  const yyyymmddMatch = trimmed.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+  const yyyymmddMatch = trimmed.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})/);
   if (yyyymmddMatch) {
     const [, y, m, d] = yyyymmddMatch;
     return `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
@@ -168,7 +168,7 @@ export function formatDateToUtcStartOfDay(
   if (!trimmed) return undefined;
 
   // DD/MM/YYYY or DD-MM-YYYY
-  const ddmmyyyyMatch = trimmed.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  const ddmmyyyyMatch = trimmed.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
   if (ddmmyyyyMatch) {
     const [, d, m, y] = ddmmyyyyMatch;
     const day = d.padStart(2, "0");
@@ -177,7 +177,7 @@ export function formatDateToUtcStartOfDay(
   }
 
   // YYYY-MM-DD
-  const yyyymmddMatch = trimmed.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+  const yyyymmddMatch = trimmed.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})/);
   if (yyyymmddMatch) {
     const [, y, m, d] = yyyymmddMatch;
     const day = d.padStart(2, "0");
@@ -214,7 +214,7 @@ export function formatDateToUtcEndOfDay(
   if (!trimmed) return undefined;
 
   // DD/MM/YYYY or DD-MM-YYYY
-  const ddmmyyyyMatch = trimmed.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  const ddmmyyyyMatch = trimmed.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
   if (ddmmyyyyMatch) {
     const [, d, m, y] = ddmmyyyyMatch;
     const day = d.padStart(2, "0");
@@ -223,7 +223,7 @@ export function formatDateToUtcEndOfDay(
   }
 
   // YYYY-MM-DD
-  const yyyymmddMatch = trimmed.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+  const yyyymmddMatch = trimmed.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})/);
   if (yyyymmddMatch) {
     const [, y, m, d] = yyyymmddMatch;
     const day = d.padStart(2, "0");

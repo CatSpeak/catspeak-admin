@@ -24,11 +24,38 @@ const RASTER_MIMES = new Set([
   "image/webp",
   "image/gif",
 ]);
+const IMPORT_SPREADSHEET_EXTENSIONS = new Set([
+  "csv",
+  "txt",
+  "xlsx",
+  "docx",
+  "doc",
+]);
 
 export function getFileExtension(fileName: string): string {
   const dotIdx = fileName.lastIndexOf(".");
   if (dotIdx === -1 || dotIdx === fileName.length - 1) return "";
   return fileName.slice(dotIdx + 1).trim().toLowerCase();
+}
+
+export function validateImportListFile(
+  file: File,
+  maxBytes = 10 * 1024 * 1024,
+): { valid: boolean; reason?: "empty" | "size" | "type" } {
+  if (!file || typeof file.name !== "string") {
+    return { valid: false, reason: "type" };
+  }
+  if (!Number.isFinite(file.size) || file.size <= 0) {
+    return { valid: false, reason: "empty" };
+  }
+  if (file.size > maxBytes) {
+    return { valid: false, reason: "size" };
+  }
+  const ext = getFileExtension(file.name);
+  if (!ext || DANGEROUS_EXTENSIONS.has(ext) || !IMPORT_SPREADSHEET_EXTENSIONS.has(ext)) {
+    return { valid: false, reason: "type" };
+  }
+  return { valid: true };
 }
 
 export function validateRasterImageFile(

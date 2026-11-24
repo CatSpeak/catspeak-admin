@@ -43,7 +43,6 @@ export default function VietNamDetailCard({
   const [usersData, setUsersData] = useState<GetAccountsResponse | null>(null);
   const [staffsData, setStaffsData] = useState<GetStaffsResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
-  const [_error, setError] = useState<string | null>(null);
 
   const translateLang = useCallback(
     (langName: string): string => {
@@ -66,7 +65,6 @@ export default function VietNamDetailCard({
   // useCallback to memoize fetching logic for getUsers and getStaffs APIs
   const fetchHumanLanguageStats = useCallback(async () => {
     setLoading(true);
-    setError(null);
     try {
       const [usersRes, staffsRes] = await Promise.all([
         getAccounts(1, 100).catch((err) => {
@@ -82,11 +80,10 @@ export default function VietNamDetailCard({
       setStaffsData(staffsRes);
     } catch (err) {
       console.error("Error loading human and language stats:", err);
-      setError(t.dashboard.failedOverview);
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, []);
 
   useEffect(() => {
     fetchHumanLanguageStats();
@@ -96,7 +93,7 @@ export default function VietNamDetailCard({
   const processedStats = useMemo(() => {
     // Baseline defaults if API data is unavailable or empty
     let native = { vietnamese: 3000, english: 451 };
-    let learning = { chinese: 2000, english: 1000, japanese: 451 };
+    const learning = { chinese: 2000, english: 1000, japanese: 451 };
     let topCombos: Array<{ languages: string; count: number }> = [
       { languages: "Vietnamese - Japanese", count: 451 },
       { languages: "Vietnamese - Chinese", count: 1000 },

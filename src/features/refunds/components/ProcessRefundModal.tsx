@@ -36,6 +36,8 @@ interface ProcessRefundModalProps {
   isProcessing: boolean;
 }
 
+const PROCESS_REFUND_FORM_ID = "process-refund-form";
+
 export default function ProcessRefundModal({
   refund,
   isOpen,
@@ -43,6 +45,36 @@ export default function ProcessRefundModal({
   onProcess,
   isProcessing,
 }: ProcessRefundModalProps) {
+  if (!isOpen || !refund) return null;
+
+  return (
+    <ProcessRefundModalContent
+      key={refund.refundId}
+      refund={refund}
+      onClose={onClose}
+      onProcess={onProcess}
+      isProcessing={isProcessing}
+    />
+  );
+}
+
+interface ProcessRefundModalContentProps {
+  refund: PaymentRefund;
+  onClose: () => void;
+  onProcess: (
+    action: "Approve" | "Reject",
+    reason: string,
+    amount?: number,
+  ) => Promise<void>;
+  isProcessing: boolean;
+}
+
+function ProcessRefundModalContent({
+  refund,
+  onClose,
+  onProcess,
+  isProcessing,
+}: ProcessRefundModalContentProps) {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const modalRef = useRef<HTMLDivElement>(null);
@@ -50,8 +82,10 @@ export default function ProcessRefundModal({
   const { runLocked } = useSubmitLock();
 
   const [action, setAction] = useState<"Approve" | "Reject">("Approve");
-  const [reason, setReason] = useState("");
-  const [customAmount, setCustomAmount] = useState<number>(0);
+  const [reason, setReason] = useState(
+    () => t.refunds?.presetApprove1 || "Đủ điều kiện hoàn tiền theo chính sách hệ thống.",
+  );
+  const [customAmount, setCustomAmount] = useState<number>(refund.amountVnd);
   const [error, setError] = useState<string | null>(null);
 
   // Suggested default reasons
@@ -68,13 +102,6 @@ export default function ProcessRefundModal({
 
   // Focus trap & ESC key handling
   useEffect(() => {
-    if (!isOpen || !refund) return;
-
-    setAction("Approve");
-    setReason(t.refunds?.presetApprove1 || "Đủ điều kiện hoàn tiền theo chính sách hệ thống.");
-    setCustomAmount(refund.amountVnd);
-    setError(null);
-
     const previouslyActive = document.activeElement as HTMLElement;
     closeButtonRef.current?.focus({ preventScroll: true });
 
@@ -107,9 +134,7 @@ export default function ProcessRefundModal({
       window.removeEventListener("keydown", handleKeyDown);
       previouslyActive?.focus();
     };
-  }, [isOpen, refund, onClose, t]);
-
-  if (!isOpen || !refund) return null;
+  }, [onClose]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,8 +152,8 @@ export default function ProcessRefundModal({
     }
 
     if (action === "Approve") {
-      if (!customAmount || customAmount <= 0) {
-        setError(t.refunds?.errorAmountInvalid || "Vui lòng nhập số tiền hoàn hợp lệ (lớn hơn 0).");
+      if (!Number.isFinite(customAmount) || !Number.isInteger(customAmount) || customAmount < 1000) {
+        setError(t.refunds?.errorAmountInvalid || "Số tiền hoàn phải là số nguyên từ 1.000₫ trở lên.");
         return;
       }
       if (customAmount > refund.amountVnd) {
@@ -287,10 +312,12 @@ export default function ProcessRefundModal({
                   <div className="mt-1 flex flex-col items-end w-full">
                     <div className="relative rounded-xl w-full max-w-36">
                       <input
+                        form={PROCESS_REFUND_FORM_ID}
                         type="number"
+                        required
                         min={1000}
                         max={refund.amountVnd}
-                        step={100000}
+                        step={1}
                         value={customAmount || ""}
                         onChange={(e) => {
                           const val = Number(e.target.value);
@@ -370,7 +397,7 @@ export default function ProcessRefundModal({
 
           {/* Form Action Section if Pending (status === 0) */}
           {refund.status === 0 ? (
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form id={PROCESS_REFUND_FORM_ID} onSubmit={handleSubmit} className="space-y-4">
               {/* Decision Toggle */}
               <div className="space-y-2">
                 <span className="block text-[11px] font-bold text-gray-400 uppercase tracking-wider">
@@ -518,10 +545,10 @@ export default function ProcessRefundModal({
           </Button>
           {refund.status === 0 && (
             <Button
-              type="button"
+              type="submit"
+              form={PROCESS_REFUND_FORM_ID}
               variant={action === "Approve" ? "primary" : "danger"}
               size="sm"
-              onClick={handleSubmit}
               isLoading={isProcessing}
               disabled={isProcessing}
               className="shadow-sm font-semibold cursor-pointer"

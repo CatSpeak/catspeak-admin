@@ -40,20 +40,15 @@ export default function MonthlyTarget({
   stats,
 }: MonthlyTargetProps) {
   const { t } = useLanguage();
-  const [dashboardStats, setDashboardStats] = useState<DashboardStats | null>(
-    stats || null,
-  );
+  const [fetchedStats, setFetchedStats] = useState<DashboardStats | null>(null);
 
   useEffect(() => {
-    if (stats) {
-      setDashboardStats(stats);
-      return;
-    }
+    if (stats) return undefined;
     let isMounted = true;
     getDashboardStats()
       .then((data) => {
         if (isMounted) {
-          setDashboardStats(data);
+          setFetchedStats(data);
         }
       })
       .catch((err) => {
@@ -64,6 +59,8 @@ export default function MonthlyTarget({
       isMounted = false;
     };
   }, [stats]);
+
+  const dashboardStats = stats || fetchedStats;
 
   const hasPercentage = typeof percentage === "number" && !isNaN(percentage);
   const displayValue = hasPercentage ? `${percentage}%` : "?";

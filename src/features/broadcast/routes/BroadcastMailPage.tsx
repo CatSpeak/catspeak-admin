@@ -1,5 +1,7 @@
-import React, { useState, useEffect, useRef } from "react";
-import { axiosClient } from "../../../lib/axios";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { axiosClient, getApiErrorMessage } from "../../../lib/axios";
+import { useSubmitLock } from "../../../lib/useSubmitLock";
+import { validateImportListFile } from "../../../lib/fileValidation";
 import { useLanguage } from "../../../stores/languageStore";
 import {
   Send,
@@ -112,6 +114,9 @@ const BroadcastMailPage: React.FC = () => {
   const [testModalOpen, setTestModalOpen] = useState(false);
   const [testEmail, setTestEmail] = useState("");
   const [sendingTest, setSendingTest] = useState(false);
+  const { runLocked: runSubmitLocked } = useSubmitLock();
+  const { runLocked: runTestLocked } = useSubmitLock();
+  const { runLocked: runActionLocked } = useSubmitLock();
 
   // History State
   const [historyItems, setHistoryItems] = useState<BroadcastItem[]>([]);
@@ -129,7 +134,7 @@ const BroadcastMailPage: React.FC = () => {
   const [logSearch, setLogSearch] = useState("");
 
   // Fetch Estimate
-  const handleEstimate = async (signal?: AbortSignal) => {
+  const handleEstimate = useCallback(async (signal?: AbortSignal) => {
     setEstimating(true);
     try {
       const importedList = isImportCsv
@@ -153,11 +158,12 @@ const BroadcastMailPage: React.FC = () => {
       if (!signal?.aborted) {
         setEstimatedRecipients(res.data.estimatedCount);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const cancelErr = err as { name?: string; code?: string };
       if (
-        err?.name === "CanceledError" ||
-        err?.name === "AbortError" ||
-        err?.code === "ERR_CANCELED"
+        cancelErr?.name === "CanceledError" ||
+        cancelErr?.name === "AbortError" ||
+        cancelErr?.code === "ERR_CANCELED"
       ) {
         return;
       }
@@ -167,7 +173,30 @@ const BroadcastMailPage: React.FC = () => {
         setEstimating(false);
       }
     }
-  };
+  }, [
+    isAllUsers,
+    isFilterRoles,
+    selectedRoles,
+    isFilterCountries,
+    selectedCountries,
+    isImportCsv,
+    importedEmailsStr,
+  ]);
+
+  // Fetch Broadcast History
+  const fetchHistory = useCallback(async () => {
+    setLoadingHistory(true);
+    try {
+      const res = await axiosClient.get<{ items: BroadcastItem[] }>(
+        "/Admin/broadcasts?page=1&pageSize=50",
+      );
+      setHistoryItems(res.data.items || []);
+    } catch (err: unknown) {
+      console.error("Failed to fetch broadcast history", err);
+    } finally {
+      setLoadingHistory(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (activeTab !== "compose") {
@@ -184,31 +213,7 @@ const BroadcastMailPage: React.FC = () => {
       clearTimeout(timerId);
       controller.abort();
     };
-  }, [
-    isAllUsers,
-    isFilterRoles,
-    selectedRoles,
-    isFilterCountries,
-    selectedCountries,
-    isImportCsv,
-    importedEmailsStr,
-    activeTab,
-  ]);
-
-  // Fetch Broadcast History
-  const fetchHistory = async () => {
-    setLoadingHistory(true);
-    try {
-      const res = await axiosClient.get<{ items: BroadcastItem[] }>(
-        "/Admin/broadcasts?page=1&pageSize=50",
-      );
-      setHistoryItems(res.data.items || []);
-    } catch (err: any) {
-      console.error("Failed to fetch broadcast history", err);
-    } finally {
-      setLoadingHistory(false);
-    }
-  };
+  }, [activeTab, fetchHistory, handleEstimate]);
 
   // CSV File Upload Handler
   const handleCsvFileUpload = async (
@@ -216,6 +221,19 @@ const BroadcastMailPage: React.FC = () => {
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    const validation = validateImportListFile(file);
+    if (!validation.valid) {
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      if (validation.reason === "size") {
+        alert("Tệp vượt quá giới hạn dung lượng 10MB.");
+      } else if (validation.reason === "empty") {
+        alert("Tệp tải lên đang bị rỗng.");
+      } else {
+        alert("Định dạng tệp không hợp lệ. Vui lòng chọn CSV, TXT, XLSX, DOC hoặc DOCX.");
+      }
+      return;
+    }
 
     setUploadingCsv(true);
     const formData = new FormData();
@@ -242,10 +260,8 @@ const BroadcastMailPage: React.FC = () => {
       } else {
         alert(t.broadcast.csvNoValidEmail);
       }
-    } catch (err: any) {
-      alert(
-        t.broadcast.csvReadError + (err.response?.data?.message || err.message),
-      );
+    } catch (err: unknown) {
+      alert(t.broadcast.csvReadError + getApiErrorMessage(err, ""));
     } finally {
       setUploadingCsv(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -289,13 +305,35 @@ const BroadcastMailPage: React.FC = () => {
 
   // Submit Broadcast
   const handleSubmit = async () => {
-    if (!title.trim()) {
+    const trimmedTitle = title.trim();
+    const trimmedSubjectVi = subjectVi.trim();
+    if (!trimmedTitle) {
       setMessage({ type: "error", text: t.broadcast.enterCampaignTitleError });
       return;
     }
-    if (!subjectVi.trim() || !contentVi.trim()) {
+    if (!trimmedSubjectVi || !contentVi.trim()) {
       setMessage({ type: "error", text: t.broadcast.enterViContentError });
       return;
+    }
+
+    let scheduledAtIso: string | null = null;
+    if (isScheduled) {
+      if (!scheduledDateTime) {
+        setMessage({
+          type: "error",
+          text: "Vui lòng chọn thời điểm hẹn giờ gửi email.",
+        });
+        return;
+      }
+      const parsedSchedule = new Date(scheduledDateTime);
+      if (Number.isNaN(parsedSchedule.getTime()) || parsedSchedule.getTime() <= Date.now()) {
+        setMessage({
+          type: "error",
+          text: "Thời gian hẹn gửi phải hợp lệ và lớn hơn thời điểm hiện tại.",
+        });
+        return;
+      }
+      scheduledAtIso = parsedSchedule.toISOString();
     }
 
     const importedList = isImportCsv
@@ -319,43 +357,50 @@ const BroadcastMailPage: React.FC = () => {
       return;
     }
 
-    setSubmitting(true);
-    setMessage(null);
+    await runSubmitLocked(async () => {
+      setSubmitting(true);
+      setMessage(null);
 
-    try {
-      await axiosClient.post("/Admin/broadcasts", {
-        title,
-        subjectVi,
-        contentVi,
-        subjectEn: isMultiLanguage ? subjectEn : null,
-        contentEn: isMultiLanguage ? contentEn : null,
-        subjectZh: isMultiLanguage ? subjectZh : null,
-        contentZh: isMultiLanguage ? contentZh : null,
-        subjectJa: isMultiLanguage ? subjectJa : null,
-        contentJa: isMultiLanguage ? contentJa : null,
-        isMultiLanguage,
-        isAllUsers,
-        targetRoleIds: isFilterRoles ? selectedRoles : null,
-        targetCountries: isFilterCountries ? selectedCountries : null,
-        importedEmails: isImportCsv ? importedList : null,
-        scheduledAt:
-          isScheduled && scheduledDateTime
-            ? new Date(scheduledDateTime).toISOString()
-            : null,
-        sendImmediately: !isScheduled,
-      });
+      try {
+        await axiosClient.post(
+          "/Admin/broadcasts",
+          {
+            title: trimmedTitle,
+            subjectVi: trimmedSubjectVi,
+            contentVi,
+            subjectEn: isMultiLanguage ? subjectEn.trim() : null,
+            contentEn: isMultiLanguage ? contentEn : null,
+            subjectZh: isMultiLanguage ? subjectZh.trim() : null,
+            contentZh: isMultiLanguage ? contentZh : null,
+            subjectJa: isMultiLanguage ? subjectJa.trim() : null,
+            contentJa: isMultiLanguage ? contentJa : null,
+            isMultiLanguage,
+            isAllUsers,
+            targetRoleIds: isFilterRoles ? selectedRoles : null,
+            targetCountries: isFilterCountries ? selectedCountries : null,
+            importedEmails: isImportCsv ? importedList : null,
+            scheduledAt: scheduledAtIso,
+            sendImmediately: !isScheduled,
+          },
+          {
+            headers: {
+              "X-Idempotency-Key": crypto.randomUUID(),
+            },
+          },
+        );
 
-      setMessage({ type: "success", text: t.broadcast.campaignCreatedSuccess });
-      setActiveTab("history");
-      fetchHistory();
-    } catch (err: any) {
-      setMessage({
-        type: "error",
-        text: err.response?.data?.message || t.broadcast.campaignCreatedError,
-      });
-    } finally {
-      setSubmitting(false);
-    }
+        setMessage({ type: "success", text: t.broadcast.campaignCreatedSuccess });
+        setActiveTab("history");
+        fetchHistory();
+      } catch (err: unknown) {
+        setMessage({
+          type: "error",
+          text: getApiErrorMessage(err, t.broadcast.campaignCreatedError),
+        });
+      } finally {
+        setSubmitting(false);
+      }
+    });
   };
 
   // Cancel Campaign
@@ -363,15 +408,15 @@ const BroadcastMailPage: React.FC = () => {
     if (!window.confirm(t.broadcast.confirmCancel.replace("{id}", String(id))))
       return;
 
-    try {
-      await axiosClient.post(`/Admin/broadcasts/${id}/cancel`);
-      alert(t.broadcast.cancelSuccess.replace("{id}", String(id)));
-      fetchHistory();
-    } catch (err: any) {
-      alert(
-        t.broadcast.cancelError + (err.response?.data?.message || err.message),
-      );
-    }
+    await runActionLocked(async () => {
+      try {
+        await axiosClient.post(`/Admin/broadcasts/${id}/cancel`);
+        alert(t.broadcast.cancelSuccess.replace("{id}", String(id)));
+        fetchHistory();
+      } catch (err: unknown) {
+        alert(t.broadcast.cancelError + getApiErrorMessage(err, ""));
+      }
+    });
   };
 
   // Delete Campaign
@@ -379,14 +424,14 @@ const BroadcastMailPage: React.FC = () => {
     if (!window.confirm(t.broadcast.confirmDelete.replace("{id}", String(id))))
       return;
 
-    try {
-      await axiosClient.delete(`/Admin/broadcasts/${id}`);
-      fetchHistory();
-    } catch (err: any) {
-      alert(
-        t.broadcast.deleteError + (err.response?.data?.message || err.message),
-      );
-    }
+    await runActionLocked(async () => {
+      try {
+        await axiosClient.delete(`/Admin/broadcasts/${id}`);
+        fetchHistory();
+      } catch (err: unknown) {
+        alert(t.broadcast.deleteError + getApiErrorMessage(err, ""));
+      }
+    });
   };
 
   // Open Log Modal & Fetch Logs
@@ -415,7 +460,7 @@ const BroadcastMailPage: React.FC = () => {
       }>(url);
       setLogsList(res.data.items || []);
       setLogTotalPages(res.data.totalPages || 1);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Failed to fetch logs", err);
     } finally {
       setLoadingLogs(false);
@@ -424,43 +469,43 @@ const BroadcastMailPage: React.FC = () => {
 
   // Send Test Email
   const handleSendTestEmail = async () => {
-    if (!testEmail || !testEmail.includes("@")) {
+    const trimmedEmail = testEmail.trim();
+    if (!trimmedEmail || !trimmedEmail.includes("@")) {
       alert(t.broadcast.invalidEmailError);
       return;
     }
 
-    setSendingTest(true);
-    try {
-      let subj = subjectVi;
-      let body = contentVi;
-      if (langTab === "en" && subjectEn) {
-        subj = subjectEn;
-        body = contentEn;
-      } else if (langTab === "zh" && subjectZh) {
-        subj = subjectZh;
-        body = contentZh;
-      } else if (langTab === "ja" && subjectJa) {
-        subj = subjectJa;
-        body = contentJa;
+    await runTestLocked(async () => {
+      setSendingTest(true);
+      try {
+        let subj = subjectVi;
+        let body = contentVi;
+        if (langTab === "en" && subjectEn) {
+          subj = subjectEn;
+          body = contentEn;
+        } else if (langTab === "zh" && subjectZh) {
+          subj = subjectZh;
+          body = contentZh;
+        } else if (langTab === "ja" && subjectJa) {
+          subj = subjectJa;
+          body = contentJa;
+        }
+
+        await axiosClient.post("/Admin/broadcasts/test", {
+          targetEmail: trimmedEmail,
+          subject: subj || "Test Mail CatSpeak",
+          contentHtml: body || "<p>Nội dung thử nghiệm</p>",
+          language: langTab,
+        });
+
+        alert(t.broadcast.testEmailSentSuccess.replace("{email}", trimmedEmail));
+        setTestModalOpen(false);
+      } catch (err: unknown) {
+        alert(t.broadcast.testEmailSentError + getApiErrorMessage(err, ""));
+      } finally {
+        setSendingTest(false);
       }
-
-      await axiosClient.post("/Admin/broadcasts/test", {
-        targetEmail: testEmail,
-        subject: subj || "Test Mail CatSpeak",
-        contentHtml: body || "<p>Nội dung thử nghiệm</p>",
-        language: langTab,
-      });
-
-      alert(t.broadcast.testEmailSentSuccess.replace("{email}", testEmail));
-      setTestModalOpen(false);
-    } catch (err: any) {
-      alert(
-        t.broadcast.testEmailSentError +
-          (err.response?.data?.message || err.message),
-      );
-    } finally {
-      setSendingTest(false);
-    }
+    });
   };
 
   // Get active HTML content for preview
