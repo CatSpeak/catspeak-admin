@@ -2,6 +2,8 @@ import { useState } from "react"
 import { ShieldCheck, AlertTriangle, Loader2, DollarSign } from "lucide-react"
 import type { VoucherListItem, VoucherDetail } from "../types"
 import { useLanguage } from "../../../stores/languageStore"
+import { useSubmitLock } from "../../../lib/useSubmitLock"
+import { getApiErrorMessage } from "../../../lib/axios"
 
 export interface ApproveDepositModalProps {
   isOpen: boolean
@@ -20,6 +22,8 @@ export default function ApproveDepositModal({
 }: ApproveDepositModalProps) {
   const { t } = useLanguage()
   const [internalLoading, setInternalLoading] = useState(false)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const { runLocked } = useSubmitLock()
   const isLoading = externalLoading || internalLoading
 
   if (!isOpen || !voucher) return null
@@ -36,15 +40,22 @@ export default function ApproveDepositModal({
       : voucher.code
 
   const handleConfirm = async () => {
-    try {
-      setInternalLoading(true)
-      await onConfirm()
-      onClose()
-    } catch (err) {
-      console.error("Failed to approve deposit:", err)
-    } finally {
-      setInternalLoading(false)
-    }
+    if (isLoading) return
+    await runLocked(async () => {
+      setErrorMessage(null)
+      try {
+        setInternalLoading(true)
+        await onConfirm()
+        onClose()
+      } catch (err) {
+        console.error("Failed to approve deposit:", err)
+        setErrorMessage(
+          getApiErrorMessage(err, "Không thể xác nhận nhận cọc. Vui lòng thử lại."),
+        )
+      } finally {
+        setInternalLoading(false)
+      }
+    })
   }
 
   return (
@@ -122,6 +133,12 @@ export default function ApproveDepositModal({
               </p>
             </div>
           </div>
+
+          {errorMessage && (
+            <div className="w-full rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-medium text-rose-700 mb-4 text-left">
+              {errorMessage}
+            </div>
+          )}
 
           <div className="flex items-center gap-3 w-full">
             <button

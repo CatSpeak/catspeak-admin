@@ -105,11 +105,18 @@ export const getPaymentReports = async (
 export const processPaymentReport = async (
   reportId: string | number,
   payload: ProcessReportPayload,
+  idempotencyKey?: string,
 ): Promise<void> => {
   await getResponseData(
     axiosClient.post<void>(
       `/v1/Payments/admin/reports/${reportId}/process`,
       payload,
+      {
+        headers: {
+          "X-Idempotency-Key":
+            idempotencyKey || crypto.randomUUID(),
+        },
+      },
     ),
   )
 }

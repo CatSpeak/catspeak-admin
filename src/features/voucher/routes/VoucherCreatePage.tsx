@@ -21,6 +21,8 @@ import type {
 } from "../types"
 import { useLanguage } from "../../../stores/languageStore"
 import { getApiErrorMessage } from "../../../lib/axios"
+import { getLocalIsoDateString } from "../../../lib/utils"
+import { useSubmitLock } from "../../../lib/useSubmitLock"
 import {
   GeneralInfoSection,
   DiscountConfigSection,
@@ -35,6 +37,16 @@ export default function VoucherCreatePage() {
   const { id: paramId } = useParams<{ id?: string }>()
   const { t } = useLanguage()
   const topRef = useRef<HTMLDivElement>(null)
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const { runLocked } = useSubmitLock()
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current)
+      }
+    }
+  }, [])
 
   // Voucher passed via location.state (e.g. from table action "Sửa")
   const stateVoucher =
@@ -60,7 +72,7 @@ export default function VoucherCreatePage() {
   const isEditMode = Boolean(editId && editId > 0)
 
   // Validity Period default
-  const todayStr = useMemo(() => new Date().toISOString().split("T")[0], [])
+  const todayStr = useMemo(() => getLocalIsoDateString(), [])
 
   // Form States initialized with stateVoucher fallback if present
   const [code, setCode] = useState<string>(() => stateVoucher?.code || "")
@@ -589,6 +601,58 @@ export default function VoucherCreatePage() {
         return
       }
 
+      const rawMaxDiscount = String(maxDiscountAmount ?? "").trim()
+      const parsedMaxDiscount = rawMaxDiscount ? Number(rawMaxDiscount) : null
+      if (
+        parsedMaxDiscount !== null &&
+        (!Number.isFinite(parsedMaxDiscount) || parsedMaxDiscount <= 0)
+      ) {
+        setFormError("Mức giảm tối đa phải lớn hơn 0.")
+        return
+      }
+
+      const rawMinOrder = String(minOrderAmount ?? "").trim()
+      const parsedMinOrder = rawMinOrder ? Number(rawMinOrder) : 0
+      if (!Number.isFinite(parsedMinOrder) || parsedMinOrder < 0) {
+        setFormError("Giá trị đơn tối thiểu không được âm.")
+        return
+      }
+
+      const rawMinLearners = String(minLearners ?? "").trim()
+      const parsedMinLearners = rawMinLearners ? Number(rawMinLearners) : 1
+      if (!Number.isInteger(parsedMinLearners) || parsedMinLearners < 1) {
+        setFormError("Số học viên tối thiểu phải là số nguyên lớn hơn hoặc bằng 1.")
+        return
+      }
+
+      const rawTotalUsage = String(totalUsageLimit ?? "").trim()
+      const parsedTotalUsage =
+        !isUnlimitedUsage && rawTotalUsage ? Number(rawTotalUsage) : null
+      if (
+        parsedTotalUsage !== null &&
+        (!Number.isInteger(parsedTotalUsage) || parsedTotalUsage < 1)
+      ) {
+        setFormError("Tổng lượt sử dụng tối đa phải là số nguyên lớn hơn 0.")
+        return
+      }
+
+      const rawPerUserLimit = String(perUserLimit ?? "").trim()
+      const parsedPerUserLimit = rawPerUserLimit ? Number(rawPerUserLimit) : 1
+      if (!Number.isInteger(parsedPerUserLimit) || parsedPerUserLimit < 1) {
+        setFormError("Giới hạn mỗi người dùng phải là số nguyên lớn hơn 0.")
+        return
+      }
+
+      const rawDailyLimit = String(dailyLimit ?? "").trim()
+      const parsedDailyLimit = rawDailyLimit ? Number(rawDailyLimit) : null
+      if (
+        parsedDailyLimit !== null &&
+        (!Number.isInteger(parsedDailyLimit) || parsedDailyLimit < 1)
+      ) {
+        setFormError("Giới hạn sử dụng hàng ngày phải là số nguyên lớn hơn 0.")
+        return
+      }
+
       // Prepare payload
       const payload: CreateVoucherRequest = {
         isDraft,
@@ -597,16 +661,9 @@ export default function VoucherCreatePage() {
         description: description.trim() || null,
         discountType: discountType === "Percentage" ? 1 : 2,
         discountValue: numDiscountValue,
-        maxDiscountAmount:
-          maxDiscountAmount && !isNaN(Number(maxDiscountAmount))
-            ? Number(maxDiscountAmount)
-            : null,
-        minOrderAmount:
-          minOrderAmount && !isNaN(Number(minOrderAmount))
-            ? Number(minOrderAmount)
-            : 0,
-        minLearners:
-          minLearners && !isNaN(Number(minLearners)) ? Number(minLearners) : 1,
+        maxDiscountAmount: parsedMaxDiscount,
+        minOrderAmount: parsedMinOrder,
+        minLearners: parsedMinLearners,
         validFrom: new Date(`${validFrom}T00:00:00Z`).toISOString(),
         validTo:
           !isNeverExpired && validTo
@@ -619,70 +676,64 @@ export default function VoucherCreatePage() {
         isOnlyNewUser,
         isNotCombineOther,
         isUnlimitedUsage,
-        totalUsageLimit:
-          !isUnlimitedUsage &&
-          totalUsageLimit &&
-          !isNaN(Number(totalUsageLimit))
-            ? Number(totalUsageLimit)
-            : null,
-        perUserLimit:
-          perUserLimit && !isNaN(Number(perUserLimit))
-            ? Number(perUserLimit)
-            : 1,
-        dailyLimit:
-          dailyLimit && !isNaN(Number(dailyLimit)) ? Number(dailyLimit) : null,
-        // maxBudget:
-        //   maxBudget && !isNaN(Number(maxBudget)) ? Number(maxBudget) : null,
+        totalUsageLimit: parsedTotalUsage,
+        perUserLimit: parsedPerUserLimit,
+        dailyLimit: parsedDailyLimit,
         instructorIds: [],
         courseIds: scopeType === "SpecificCourses" ? courseIds : [],
         classIds: scopeType === "SpecificClasses" ? classIds : [],
       }
 
-      try {
-        setIsSubmitting(true)
-        let result: any
-        if (isEditMode && editId) {
-          result = await updateVoucher(editId, payload)
-          setSuccessMessage(
-            isDraft
-              ? t.vouchers.create.saveDraftSuccess ||
-                  "Lưu bản nháp voucher thành công!"
-              : t.vouchers.create.updateSuccess ||
-                  "Cập nhật voucher thành công!",
-          )
-        } else {
-          result = await createVoucher(payload)
-          setSuccessMessage(
-            isDraft
-              ? t.vouchers.create.saveDraftSuccess ||
-                  "Lưu bản nháp voucher thành công!"
-              : t.vouchers.create.createSuccess || "Tạo voucher thành công!",
-          )
-        }
-        setTimeout(() => {
-          if (result?.id) {
-            navigate(`/voucher/${result.id}`)
-          } else if (editId) {
-            navigate(`/voucher/${editId}`)
+      await runLocked(async () => {
+        try {
+          setIsSubmitting(true)
+          let result: { id?: number | string } | null = null
+          if (isEditMode && editId) {
+            result = await updateVoucher(editId, payload)
+            setSuccessMessage(
+              isDraft
+                ? t.vouchers.create.saveDraftSuccess ||
+                    "Lưu bản nháp voucher thành công!"
+                : t.vouchers.create.updateSuccess ||
+                    "Cập nhật voucher thành công!",
+            )
           } else {
-            navigate("/vouchers")
+            result = await createVoucher(payload)
+            setSuccessMessage(
+              isDraft
+                ? t.vouchers.create.saveDraftSuccess ||
+                    "Lưu bản nháp voucher thành công!"
+                : t.vouchers.create.createSuccess || "Tạo voucher thành công!",
+            )
           }
-        }, 1000)
-      } catch (err: unknown) {
-        console.error("Failed to submit voucher:", err)
-        setFormError(
-          getApiErrorMessage(
-            err,
-            isEditMode
-              ? t.vouchers.create.updateGenericError ||
-                  "Không thể cập nhật voucher. Vui lòng kiểm tra lại thông tin."
-              : t.vouchers.create.createGenericError ||
-                  "Không thể tạo voucher. Vui lòng kiểm tra lại thông tin.",
-          ),
-        )
-      } finally {
-        setIsSubmitting(false)
-      }
+          if (redirectTimerRef.current) {
+            clearTimeout(redirectTimerRef.current)
+          }
+          redirectTimerRef.current = setTimeout(() => {
+            if (result?.id) {
+              navigate(`/voucher/${result.id}`)
+            } else if (editId) {
+              navigate(`/voucher/${editId}`)
+            } else {
+              navigate("/vouchers")
+            }
+          }, 1000)
+        } catch (err: unknown) {
+          console.error("Failed to submit voucher:", err)
+          setFormError(
+            getApiErrorMessage(
+              err,
+              isEditMode
+                ? t.vouchers.create.updateGenericError ||
+                    "Không thể cập nhật voucher. Vui lòng kiểm tra lại thông tin."
+                : t.vouchers.create.createGenericError ||
+                    "Không thể tạo voucher. Vui lòng kiểm tra lại thông tin.",
+            ),
+          )
+        } finally {
+          setIsSubmitting(false)
+        }
+      })
     },
     [
       isEditMode,
@@ -708,7 +759,7 @@ export default function VoucherCreatePage() {
       totalUsageLimit,
       perUserLimit,
       dailyLimit,
-      // maxBudget,
+      runLocked,
       t.vouchers.create,
       navigate,
     ],

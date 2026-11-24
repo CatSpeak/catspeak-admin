@@ -14,6 +14,7 @@ import { useNavigate } from "react-router-dom";
 import type { Post } from "../types";
 import DataTable, { type Column } from "../../../components/ui/DataTable";
 import { formatDate } from "../../../lib/utils";
+import { stripHtmlToText } from "../../../lib/sanitize";
 
 interface PostTableProps {
   posts: Post[];
@@ -27,9 +28,7 @@ interface PostTableProps {
 }
 
 function stripHtmlAndTruncate(html: string, maxLength: number = 80) {
-  const tmp = document.createElement("div");
-  tmp.innerHTML = html;
-  const text = tmp.textContent || tmp.innerText || "";
+  const text = stripHtmlToText(html);
   return text.length > maxLength ? text.substring(0, maxLength) + "..." : text;
 }
 

@@ -20,6 +20,7 @@ import {
 } from "../../../lib/utils"
 import { useToastStore } from "../../../stores/toastStore"
 import { useLanguage } from "../../../stores/languageStore"
+import { useSubmitLock } from "../../../lib/useSubmitLock"
 
 export default function RefundsPage() {
   const { addToast } = useToastStore()
@@ -31,6 +32,7 @@ export default function RefundsPage() {
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false)
   const [isProcessing, setIsProcessing] = useState<boolean>(false)
   const [refreshTrigger, setRefreshTrigger] = useState<number>(0)
+  const { runLocked } = useSubmitLock()
 
   const fetcher = useCallback(
     async (page?: number, pageSize?: number) => {
@@ -59,27 +61,29 @@ export default function RefundsPage() {
     amount?: number,
   ) => {
     if (!selectedRefund) return
-    setIsProcessing(true)
-    try {
-      const res = await processRefund(selectedRefund.refundId, {
-        action,
-        reason,
-        amount,
-      })
-      addToast(
-        "success",
-        res.message ||
-          `Yêu cầu hoàn tiền #${selectedRefund.refundId} đã được ${
-            action === "Approve" ? "phê duyệt và chuyển khoản" : "từ chối"
-          } thành công.`,
-      )
-      setRefreshTrigger((prev) => prev + 1)
-    } catch (err: unknown) {
-      console.error("Error processing refund:", err)
-      throw err
-    } finally {
-      setIsProcessing(false)
-    }
+    await runLocked(async () => {
+      setIsProcessing(true)
+      try {
+        const res = await processRefund(selectedRefund.refundId, {
+          action,
+          reason,
+          amount,
+        })
+        addToast(
+          "success",
+          res.message ||
+            `Yêu cầu hoàn tiền #${selectedRefund.refundId} đã được ${
+              action === "Approve" ? "phê duyệt và chuyển khoản" : "từ chối"
+            } thành công.`,
+        )
+        setRefreshTrigger((prev) => prev + 1)
+      } catch (err: unknown) {
+        console.error("Error processing refund:", err)
+        throw err
+      } finally {
+        setIsProcessing(false)
+      }
+    })
   }
 
   return (

@@ -1,18 +1,30 @@
 import { useEffect } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
-import { hasAdminAccess, useAuthStore } from "../stores/authStore";
+import { hasAdminAccess, isTokenValid, useAuthStore } from "../stores/authStore";
+import { ensureValidAccessToken } from "../lib/axios";
 import ScrollToTop from "../components/common/ScrollToTop";
+import PageLoader from "./PageLoader";
 
 export const ProtectedRoute = () => {
-  const { isAuthenticated, user, logout } = useAuthStore();
+  const { isAuthenticated, token, refreshToken, user, logout } = useAuthStore();
   const location = useLocation();
   const canAccessAdmin = isAuthenticated && hasAdminAccess(user);
 
   useEffect(() => {
     if (isAuthenticated && !canAccessAdmin) {
       logout();
+      return;
     }
-  }, [canAccessAdmin, isAuthenticated, logout]);
+
+    if (canAccessAdmin && !isTokenValid(token)) {
+      if (!refreshToken) {
+        logout();
+        return;
+      }
+
+      void ensureValidAccessToken();
+    }
+  }, [canAccessAdmin, isAuthenticated, logout, refreshToken, token]);
 
   if (isAuthenticated && !canAccessAdmin) {
     return null;
@@ -20,6 +32,10 @@ export const ProtectedRoute = () => {
 
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  if (!isTokenValid(token)) {
+    return <PageLoader />;
   }
 
   return (

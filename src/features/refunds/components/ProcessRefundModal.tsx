@@ -22,6 +22,7 @@ import Badge from "../../../components/ui/Badge";
 import { getApiErrorMessage } from "../../../lib/axios";
 import { formatAmount, formatDateTime } from "../../../lib/utils";
 import { useLanguage } from "../../../stores/languageStore";
+import { useSubmitLock } from "../../../lib/useSubmitLock";
 
 interface ProcessRefundModalProps {
   refund: PaymentRefund | null;
@@ -46,6 +47,7 @@ export default function ProcessRefundModal({
   const navigate = useNavigate();
   const modalRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const { runLocked } = useSubmitLock();
 
   const [action, setAction] = useState<"Approve" | "Reject">("Approve");
   const [reason, setReason] = useState("");
@@ -137,18 +139,20 @@ export default function ProcessRefundModal({
       }
     }
 
-    try {
-      await onProcess(
-        action,
-        trimmedReason,
-        action === "Approve" ? customAmount : undefined
-      );
-      onClose();
-    } catch (err: unknown) {
-      setError(
-        getApiErrorMessage(err, t.refunds?.errorProcessFailed || "Không thể xử lý yêu cầu hoàn tiền. Vui lòng thử lại.")
-      );
-    }
+    await runLocked(async () => {
+      try {
+        await onProcess(
+          action,
+          trimmedReason,
+          action === "Approve" ? customAmount : undefined
+        );
+        onClose();
+      } catch (err: unknown) {
+        setError(
+          getApiErrorMessage(err, t.refunds?.errorProcessFailed || "Không thể xử lý yêu cầu hoàn tiền. Vui lòng thử lại.")
+        );
+      }
+    });
   };
 
   const getStatusBadge = (status: number) => {
@@ -514,6 +518,7 @@ export default function ProcessRefundModal({
           </Button>
           {refund.status === 0 && (
             <Button
+              type="button"
               variant={action === "Approve" ? "primary" : "danger"}
               size="sm"
               onClick={handleSubmit}

@@ -5,6 +5,7 @@ import type { PaymentReport } from "../api/paymentReports";
 import Button from "../../../components/ui/Button";
 import { getApiErrorMessage } from "../../../lib/axios";
 import { useLanguage } from "../../../stores/languageStore";
+import { openAuthenticatedMediaInNewTab } from "../../../lib/authenticatedMedia";
 
 interface ProcessReportModalProps {
   report: PaymentReport | null;
@@ -239,14 +240,13 @@ export default function ProcessReportModal({
                 <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
                   {t.reports.attachmentProof}
                 </span>
-                <a
-                  href={report.proofUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-xs text-primary hover:text-primary-dark hover:bg-gray-50 transition-colors font-bold shadow-sm"
+                <button
+                  type="button"
+                  onClick={() => openAuthenticatedMediaInNewTab(report.proofUrl!)}
+                  className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-xs text-primary hover:text-primary-dark hover:bg-gray-50 transition-colors font-bold shadow-sm cursor-pointer"
                 >
                   {t.reports.viewAttachmentProof}
-                </a>
+                </button>
               </div>
             )}
           </div>

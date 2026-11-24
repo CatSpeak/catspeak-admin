@@ -39,6 +39,10 @@ import {
 import type { InstructorRevisionDetail } from "../types";
 import { useLanguage } from "../../../stores/languageStore";
 import { formatDateTime } from "../../../lib/utils";
+import {
+  openAuthenticatedMediaInNewTab,
+  useAuthenticatedMediaUrl,
+} from "../../../lib/authenticatedMedia";
 
 interface ApplicationDetailPanelProps {
   application: InstructorRevisionDetail;
@@ -97,18 +101,17 @@ function CredentialList({ urls }: { urls: string[] }) {
     <ul className="space-y-1">
       {urls.map((url, i) => (
         <li key={url}>
-          <a
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-primary hover:underline"
+          <button
+            type="button"
+            onClick={() => openAuthenticatedMediaInNewTab(url)}
+            className="inline-flex items-center gap-1 text-primary hover:underline cursor-pointer"
           >
             <FileText className="w-3.5 h-3.5 shrink-0" />
             {t.instructorApplications.credentialItem.replace(
               "{index}",
               String(i + 1),
             )}
-          </a>
+          </button>
         </li>
       ))}
     </ul>
@@ -161,6 +164,7 @@ function SectionCard({
 
 function ImagePreview({ src, label }: { src: string; label: string }) {
   const [open, setOpen] = useState(false);
+  const { url: resolvedSrc } = useAuthenticatedMediaUrl(src);
   return (
     <>
       <div className="space-y-1">
@@ -171,21 +175,26 @@ function ImagePreview({ src, label }: { src: string; label: string }) {
           onClick={() => setOpen(true)}
           className="block w-full rounded-lg overflow-hidden border border-gray-200 hover:border-primary transition-colors group cursor-pointer"
         >
-          <img
-            src={src}
-            alt={label}
-            className="w-full h-44 object-cover group-hover:scale-105 transition-transform duration-200"
-          />
+          {resolvedSrc ? (
+            <img
+              src={resolvedSrc}
+              alt={label}
+              className="w-full h-44 object-cover group-hover:scale-105 transition-transform duration-200"
+            />
+          ) : (
+            <div className="w-full h-44 bg-gray-100 animate-pulse" />
+          )}
         </button>
       </div>
       {open &&
+        resolvedSrc &&
         createPortal(
           <div
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
             onClick={() => setOpen(false)}
           >
             <img
-              src={src}
+              src={resolvedSrc}
               alt={label}
               className="max-h-[90vh] max-w-full rounded-xl shadow-2xl"
               onClick={(e) => e.stopPropagation()}
@@ -543,15 +552,14 @@ export default function ApplicationDetailPanel({
                     Video tự giới thiệu
                   </p>
                   <div className="flex items-center justify-between gap-3 p-3 bg-gray-50 rounded-lg border border-gray-100">
-                    <a
-                      href={application.introVideoUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 text-sm text-primary hover:underline font-medium"
+                    <button
+                      type="button"
+                      onClick={() => openAuthenticatedMediaInNewTab(application.introVideoUrl!)}
+                      className="inline-flex items-center gap-2 text-sm text-primary hover:underline font-medium cursor-pointer"
                     >
                       <Video className="w-4 h-4 shrink-0" />
                       {t.instructorApplications.watchIntroVideo}
-                    </a>
+                    </button>
                     {targetProfileId > 0 && (
                       <Button
                         size="sm"

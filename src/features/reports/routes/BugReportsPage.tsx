@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react"
+import { useState, useCallback, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { Bug, Search, X } from "lucide-react"
 import { PageHeader } from "../../../components/ui/PageHeader"
@@ -20,8 +20,16 @@ export default function BugReportsPage() {
   const navigate = useNavigate()
 
   const [searchKeyword, setSearchKeyword] = useState("")
+  const [debouncedSearch, setDebouncedSearch] = useState("")
   const [selectedCategory, setSelectedCategory] = useState<string>("all")
   const [selectedStatus, setSelectedStatus] = useState<string>("all")
+
+  useEffect(() => {
+    const timerId = setTimeout(() => {
+      setDebouncedSearch(searchKeyword)
+    }, 300)
+    return () => clearTimeout(timerId)
+  }, [searchKeyword])
 
   const isFiltered =
     selectedCategory !== "all" ||
@@ -32,6 +40,7 @@ export default function BugReportsPage() {
     setSelectedCategory("all")
     setSelectedStatus("all")
     setSearchKeyword("")
+    setDebouncedSearch("")
   }, [])
 
   return (
@@ -126,14 +135,14 @@ export default function BugReportsPage() {
 
       {/* Main Bug Reports Table */}
       <Table<BugReportItem>
-        key={`${selectedCategory}-${selectedStatus}-${searchKeyword}`}
+        key={`${selectedCategory}-${selectedStatus}-${debouncedSearch}`}
         showGlobalSearch={false}
         fetcher={async (page = 1, pageSize = 10) => {
           try {
             const response = await getBugReports({
               pageNumber: page,
               pageSize,
-              searchKeyword: searchKeyword.trim() || undefined,
+              searchKeyword: debouncedSearch.trim() || undefined,
               category: selectedCategory !== "all" ? selectedCategory : undefined,
               status: selectedStatus !== "all" ? selectedStatus : undefined,
             })

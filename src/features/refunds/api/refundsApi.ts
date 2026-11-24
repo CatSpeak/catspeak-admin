@@ -164,12 +164,19 @@ export const getRefunds = async (
  */
 export const processRefund = async (
   refundId: number | string,
-  payload: ProcessRefundPayload
+  payload: ProcessRefundPayload,
+  idempotencyKey?: string,
 ): Promise<ProcessRefundResponse> => {
   const response = await getResponseData(
     axiosClient.post<ProcessRefundResponse>(
       `/v1/admin/refunds/${refundId}/process`,
-      payload
+      payload,
+      {
+        headers: {
+          "X-Idempotency-Key":
+            idempotencyKey || crypto.randomUUID(),
+        },
+      },
     )
   );
   return response;

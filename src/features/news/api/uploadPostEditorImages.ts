@@ -1,12 +1,11 @@
-import axios, { type AxiosProgressEvent } from "axios";
+import type { AxiosProgressEvent } from "axios";
+import { axiosClient } from "../../../lib/axios";
+import { validateRasterImageFile } from "../../../lib/fileValidation";
 
 export interface UploadedPostEditorImage {
   url: string;
   alt: string;
 }
-
-const DEFAULT_IMGBB_UPLOAD_URL = "https://api.imgbb.com/1/upload";
-const DEFAULT_IMGBB_API_KEY = "8c538b190d6d922e156d4284e5ab0b36";
 
 const URL_KEYS = [
   "url",
@@ -20,7 +19,11 @@ const URL_KEYS = [
 
 function isUsableUrl(value: string): boolean {
   try {
-    const url = new URL(value);
+    const trimmed = value.trim();
+    if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+      return true;
+    }
+    const url = new URL(trimmed);
     return url.protocol === "https:" || url.protocol === "http:";
   } catch {
     return false;
@@ -71,16 +74,6 @@ function collectUrls(value: unknown, urls: string[]): void {
   }
 }
 
-function getImgbbUploadUrl(): string {
-  const uploadUrl =
-    import.meta.env.VITE_IMGBB_UPLOAD_URL || DEFAULT_IMGBB_UPLOAD_URL;
-  const apiKey = import.meta.env.VITE_IMGBB_API_KEY || DEFAULT_IMGBB_API_KEY;
-
-  const url = new URL(uploadUrl);
-  url.searchParams.set("key", apiKey);
-  return url.toString();
-}
-
 export async function uploadPostEditorImages(
   files: File[],
   onUploadProgress?: (progressEvent: AxiosProgressEvent) => void,
@@ -90,28 +83,42 @@ export async function uploadPostEditorImages(
   const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
 
   for (const [index, file] of files.entries()) {
+    const validation = validateRasterImageFile(file, 10 * 1024 * 1024);
+    if (!validation.valid) {
+      throw new Error(
+        validation.reason === "size"
+          ? `Image "${file.name}" exceeds the 10MB upload limit.`
+          : `Unsupported image format for "${file.name}". Only PNG, JPEG, WebP, and GIF are allowed.`,
+      );
+    }
+
     const formData = new FormData();
+    formData.append("file", file);
     formData.append("image", file);
     formData.append("name", file.name.replace(/\.[^.]+$/, ""));
 
-    const response = await axios.post<unknown>(getImgbbUploadUrl(), formData, {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-      onUploadProgress: (event) => {
-        loadedByFile.set(index, event.loaded);
-        const loadedBytes = Array.from(loadedByFile.values()).reduce(
-          (sum, loaded) => sum + loaded,
-          0,
-        );
+    const response = await axiosClient.post<unknown>(
+      "/post/upload-image",
+      formData,
+      {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+        onUploadProgress: (event) => {
+          loadedByFile.set(index, event.loaded);
+          const loadedBytes = Array.from(loadedByFile.values()).reduce(
+            (sum, loaded) => sum + loaded,
+            0,
+          );
 
-        onUploadProgress?.({
-          ...event,
-          loaded: loadedBytes,
-          total: totalBytes,
-        });
+          onUploadProgress?.({
+            ...event,
+            loaded: loadedBytes,
+            total: totalBytes,
+          });
+        },
       },
-    });
+    );
 
     const urls: string[] = [];
     collectUrls(response.data, urls);

@@ -1,0 +1,66 @@
+const DANGEROUS_EXTENSIONS = new Set([
+  "svg",
+  "svgz",
+  "html",
+  "htm",
+  "xhtml",
+  "js",
+  "mjs",
+  "cjs",
+  "exe",
+  "msi",
+  "bat",
+  "cmd",
+  "ps1",
+  "sh",
+  "vbs",
+]);
+
+const RASTER_EXTENSIONS = new Set(["png", "jpg", "jpeg", "webp", "gif"]);
+const RASTER_MIMES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/jpg",
+  "image/webp",
+  "image/gif",
+]);
+
+export function getFileExtension(fileName: string): string {
+  const dotIdx = fileName.lastIndexOf(".");
+  if (dotIdx === -1 || dotIdx === fileName.length - 1) return "";
+  return fileName.slice(dotIdx + 1).trim().toLowerCase();
+}
+
+export function validateRasterImageFile(
+  file: File,
+  maxBytes = 5 * 1024 * 1024,
+  allowedExtensions: Set<string> = RASTER_EXTENSIONS,
+): { valid: boolean; reason?: "empty" | "size" | "type" } {
+  if (!file || typeof file.name !== "string") {
+    return { valid: false, reason: "type" };
+  }
+  if (!Number.isFinite(file.size) || file.size <= 0) {
+    return { valid: false, reason: "empty" };
+  }
+  if (file.size > maxBytes) {
+    return { valid: false, reason: "size" };
+  }
+  const ext = getFileExtension(file.name);
+  if (!ext || DANGEROUS_EXTENSIONS.has(ext) || !allowedExtensions.has(ext)) {
+    return { valid: false, reason: "type" };
+  }
+  if (file.type && !RASTER_MIMES.has(file.type.toLowerCase())) {
+    return { valid: false, reason: "type" };
+  }
+  return { valid: true };
+}
+
+export function isSafeHttpUrl(url?: string | null): boolean {
+  if (!url || typeof url !== "string") return false;
+  try {
+    const parsed = new URL(url.trim());
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}

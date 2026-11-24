@@ -23,6 +23,7 @@ import {
   approveLanguageRequest,
   rejectLanguageRequest,
 } from "../api/reviewLanguageRequest";
+import { openAuthenticatedMediaInNewTab } from "../../../lib/authenticatedMedia";
 import type { LanguageRequestDetail } from "../types";
 import { useLanguage } from "../../../stores/languageStore";
 import { formatDateTime } from "../../../lib/utils";
@@ -76,15 +77,14 @@ function InfoRow({
 function FileLink({ url, label }: { url: string | null; label: string }) {
   if (!url) return <span className="text-gray-400">—</span>;
   return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex items-center gap-1 text-primary hover:underline"
+    <button
+      type="button"
+      onClick={() => openAuthenticatedMediaInNewTab(url)}
+      className="inline-flex items-center gap-1 text-primary hover:underline cursor-pointer"
     >
       <FileText className="w-4 h-4 shrink-0" />
       {label}
-    </a>
+    </button>
   );
 }
 

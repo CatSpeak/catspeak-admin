@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import axios from "axios";
-import { axiosClient } from "./axios";
+import { axiosClient, ensureValidAccessToken } from "./axios";
 import { useAuthStore } from "../stores/authStore";
 import type { AuthUser, AuthResponse } from "../features/auth/types";
 import * as refreshApi from "../features/auth/api/refreshToken";
@@ -178,5 +178,75 @@ describe("axiosClient response interceptor & refresh token", () => {
     expect(res2.data.url).toBe("/api/endpoint2");
     expect(req1.headers.Authorization).toBe("Bearer new-token-123");
     expect(req2.headers.Authorization).toBe("Bearer new-token-123");
+  });
+
+  it("logs out immediately on 401 TOKEN_REVOKED without refreshing", async () => {
+    useAuthStore
+      .getState()
+      .login("revoked-access-token", "valid-refresh-token", adminUser);
+
+    const requestRefreshTokenSpy = vi.spyOn(
+      refreshApi,
+      "requestRefreshToken",
+    );
+
+    const mockError: {
+      response: { status: number; data: { errorCode: string; message: string } };
+      config: { url: string; headers: Record<string, string> };
+    } = {
+      response: {
+        status: 401,
+        data: { errorCode: "TOKEN_REVOKED", message: "Revoked" },
+      },
+      config: { url: "/admin/users", headers: {} },
+    };
+
+    const responseHandler = (
+      axiosClient.interceptors.response as unknown as {
+        handlers: Array<{ rejected: (err: unknown) => Promise<unknown> }>;
+      }
+    ).handlers[0];
+    await expect(responseHandler.rejected(mockError)).rejects.toBe(mockError);
+
+    expect(requestRefreshTokenSpy).not.toHaveBeenCalled();
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+    expect(useAuthStore.getState().token).toBeNull();
+  });
+
+  it("enriches 429 rate-limit errors with Retry-After seconds", async () => {
+    const mockError: {
+      response: {
+        status: number;
+        headers: Record<string, string>;
+        data: { code?: string; retryAfterSeconds?: number };
+      };
+      config: { url: string; headers: Record<string, string> };
+      retryAfterSeconds?: number;
+    } = {
+      response: {
+        status: 429,
+        headers: { "retry-after": "45" },
+        data: {},
+      },
+      config: { url: "/admin/reports", headers: {} },
+    };
+
+    const responseHandler = (
+      axiosClient.interceptors.response as unknown as {
+        handlers: Array<{ rejected: (err: unknown) => Promise<unknown> }>;
+      }
+    ).handlers[0];
+    await expect(responseHandler.rejected(mockError)).rejects.toBe(mockError);
+
+    expect(mockError.retryAfterSeconds).toBe(45);
+    expect(mockError.response.data.code).toBe("RATE_LIMITED");
+    expect(mockError.response.data.retryAfterSeconds).toBe(45);
+  });
+
+  it("logs out cleanly in ensureValidAccessToken when no refresh token exists without deadlocking", async () => {
+    useAuthStore.getState().login("expired-only", "", adminUser);
+    const valid = await ensureValidAccessToken();
+    expect(valid).toBe(false);
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
   });
 });

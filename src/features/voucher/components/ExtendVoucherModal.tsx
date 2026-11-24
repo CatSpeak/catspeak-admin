@@ -2,7 +2,7 @@ import { useState } from "react"
 import { Calendar, Loader2, Clock } from "lucide-react"
 import type { VoucherListItem, VoucherDetail } from "../types"
 import { useLanguage } from "../../../stores/languageStore"
-import { formatDateToDisplay } from "../../../lib/utils"
+import { formatDateToDisplay, getLocalIsoDateString } from "../../../lib/utils"
 
 export interface ExtendVoucherModalProps {
   isOpen: boolean
@@ -118,7 +118,7 @@ export default function ExtendVoucherModal({
             <input
               type="date"
               required
-              min={new Date().toISOString().split("T")[0]}
+              min={getLocalIsoDateString()}
               value={validTo}
               onChange={(e) => {
                 setValidTo(e.target.value)

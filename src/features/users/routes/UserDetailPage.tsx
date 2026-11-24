@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from "react-router-dom";
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useRef, useState, useEffect } from "react";
 import { useUserDetail } from "../hooks/useUserDetail";
 import { useUserPayments } from "../hooks/useUserPayments";
 import {
@@ -35,6 +35,7 @@ import { Dropdown } from "../../../components/ui/dropdown/Dropdown";
 import { DropdownItem } from "../../../components/ui/dropdown/DropdownItem";
 import { unlockUser } from "../api/unlockUser";
 import { activateUser } from "../api/activateUser";
+import { useSubmitLock } from "../../../lib/useSubmitLock";
 
 export default function UserDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -73,55 +74,74 @@ export default function UserDetailPage() {
   const [unlockReason, setUnlockReason] = useState("");
   const [activateReason, setActivateReason] = useState("");
   const [actionMsg, setActionMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const { runLocked } = useSubmitLock();
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
 
   const executePromoteToStaff = async () => {
     if (!user || !isPrimaryAdmin) return;
-    try {
-      setPromoting(true);
-      setPromoteMsg(null);
-      await promoteUserToStaff(user.accountId);
-      setPromoteMsg({ type: "success", text: `Đã thăng cấp người dùng '${user.username}' thành Staff!` });
-      if (refetch) await refetch();
-      setTimeout(() => navigate(`/staffs/${user.accountId}`), 1200);
-    } catch (err) {
-      setPromoteMsg({ type: "error", text: getApiErrorMessage(err, "Không thể thăng cấp người dùng thành Staff.") });
-    } finally {
-      setPromoting(false);
-    }
+    await runLocked(async () => {
+      try {
+        setPromoting(true);
+        setPromoteMsg(null);
+        await promoteUserToStaff(user.accountId);
+        setPromoteMsg({ type: "success", text: `Đã thăng cấp người dùng '${user.username}' thành Staff!` });
+        if (refetch) await refetch();
+        if (redirectTimerRef.current) {
+          clearTimeout(redirectTimerRef.current);
+        }
+        redirectTimerRef.current = setTimeout(() => navigate(`/staffs/${user.accountId}`), 1200);
+      } catch (err) {
+        setPromoteMsg({ type: "error", text: getApiErrorMessage(err, "Không thể thăng cấp người dùng thành Staff.") });
+      } finally {
+        setPromoting(false);
+      }
+    });
   };
 
   const executeUnlock = async () => {
     if (!user) return;
-    try {
-      setUnlocking(true);
-      setActionMsg(null);
-      const res = await unlockUser(user.accountId, unlockReason || undefined);
-      setActionMsg({ type: "success", text: res.message });
-      setUnlockReason("");
-      setShowUnlockConfirm(false);
-      if (refetch) await refetch();
-    } catch (err) {
-      setActionMsg({ type: "error", text: getApiErrorMessage(err, t.users.unlockFailed) });
-    } finally {
-      setUnlocking(false);
-    }
+    await runLocked(async () => {
+      try {
+        setUnlocking(true);
+        setActionMsg(null);
+        const res = await unlockUser(user.accountId, unlockReason || undefined);
+        setActionMsg({ type: "success", text: res.message });
+        setUnlockReason("");
+        setShowUnlockConfirm(false);
+        if (refetch) await refetch();
+      } catch (err) {
+        setActionMsg({ type: "error", text: getApiErrorMessage(err, t.users.unlockFailed) });
+      } finally {
+        setUnlocking(false);
+      }
+    });
   };
 
   const executeActivate = async () => {
     if (!user) return;
-    try {
-      setActivating(true);
-      setActionMsg(null);
-      const res = await activateUser(user.accountId, activateReason || undefined);
-      setActionMsg({ type: "success", text: res.message });
-      setActivateReason("");
-      setShowActivateConfirm(false);
-      if (refetch) await refetch();
-    } catch (err) {
-      setActionMsg({ type: "error", text: getApiErrorMessage(err, t.users.activateFailed) });
-    } finally {
-      setActivating(false);
-    }
+    await runLocked(async () => {
+      try {
+        setActivating(true);
+        setActionMsg(null);
+        const res = await activateUser(user.accountId, activateReason || undefined);
+        setActionMsg({ type: "success", text: res.message });
+        setActivateReason("");
+        setShowActivateConfirm(false);
+        if (refetch) await refetch();
+      } catch (err) {
+        setActionMsg({ type: "error", text: getApiErrorMessage(err, t.users.activateFailed) });
+      } finally {
+        setActivating(false);
+      }
+    });
   };
 
   useEffect(() => {
@@ -156,26 +176,28 @@ export default function UserDetailPage() {
     const userIdNum = Number(id);
     if (!userIdNum || Number.isNaN(userIdNum)) return;
 
-    setUpgradingPlanId(planId);
-    setUpgradeMessage(null);
+    await runLocked(async () => {
+      setUpgradingPlanId(planId);
+      setUpgradeMessage(null);
 
-    try {
-      await upgradeSubscription(userIdNum, { subscriptionId: planId });
-      setUpgradeMessage({
-        type: "success",
-        text: t.plans.upgradeSuccess,
-      });
-      if (refetch) {
-        await refetch();
+      try {
+        await upgradeSubscription(userIdNum, { subscriptionId: planId });
+        setUpgradeMessage({
+          type: "success",
+          text: t.plans.upgradeSuccess,
+        });
+        if (refetch) {
+          await refetch();
+        }
+      } catch (err: unknown) {
+        setUpgradeMessage({
+          type: "error",
+          text: getApiErrorMessage(err, t.plans.upgradeFailed),
+        });
+      } finally {
+        setUpgradingPlanId(null);
       }
-    } catch (err: unknown) {
-      setUpgradeMessage({
-        type: "error",
-        text: getApiErrorMessage(err, t.plans.upgradeFailed),
-      });
-    } finally {
-      setUpgradingPlanId(null);
-    }
+    });
   };
 
   // Calculate transaction stats

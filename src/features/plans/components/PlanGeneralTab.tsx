@@ -3,6 +3,7 @@ import { usePlans } from "../hooks/usePlans";
 import Card from "../../../components/ui/Card";
 import type { Plan } from "../../../entities/types";
 import { useLanguage } from "../../../stores/languageStore";
+import { validateRasterImageFile } from "../../../lib/fileValidation";
 
 interface PlanGeneralTabProps {
   plan: Plan;
@@ -206,10 +207,20 @@ const PlanGeneralTab: React.FC<PlanGeneralTabProps> = ({
               <input
                 type="file"
                 name="iconFile"
-                accept=".png,.jpg,.jpeg,.svg"
+                accept=".png,.jpg,.jpeg,.webp"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (file) {
+                    const check = validateRasterImageFile(
+                      file,
+                      5 * 1024 * 1024,
+                      new Set(["png", "jpg", "jpeg", "webp"]),
+                    );
+                    if (!check.valid) {
+                      e.target.value = "";
+                      setPreviewIconUrl(null);
+                      return;
+                    }
                     setPreviewIconUrl(URL.createObjectURL(file));
                   } else {
                     setPreviewIconUrl(null);

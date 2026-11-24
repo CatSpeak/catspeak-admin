@@ -1,3 +1,18 @@
+export function ensureUtcSuffix(value: string): string {
+  const trimmed = value.trim();
+  if (/^\d{4}-\d{2}-\d{2}T/.test(trimmed) && !/[Z+-]\d{0,2}:?\d{0,2}$/.test(trimmed)) {
+    return `${trimmed}Z`;
+  }
+  return trimmed;
+}
+
+export function getLocalIsoDateString(date: Date = new Date()): string {
+  const yyyy = date.getFullYear();
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const dd = String(date.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
 /**
  * Format a date string to a localized short date.
  * Returns "—" for null/undefined values.
@@ -5,7 +20,7 @@
 export function formatDate(value?: string | null): string {
   if (!value) return "—";
 
-  return new Date(value).toLocaleDateString("vi-VN", {
+  return new Date(ensureUtcSuffix(value)).toLocaleDateString("vi-VN", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -18,7 +33,7 @@ export function formatDate(value?: string | null): string {
  */
 export function formatDateLong(value?: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("vi-VN", {
+  return new Date(ensureUtcSuffix(value)).toLocaleDateString("vi-VN", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -32,7 +47,7 @@ export function formatDateLong(value?: string | null): string {
 export function formatDateTime(value?: string | null): string {
   if (!value) return "—";
 
-  const date = new Date(value);
+  const date = new Date(ensureUtcSuffix(value));
 
   if (isNaN(date.getTime())) return "—";
 
@@ -60,7 +75,7 @@ export function formatAmount(amount: number) {
 export function formatMonthYear(value?: string | null): string {
   if (!value) return "—";
 
-  const date = new Date(value);
+  const date = new Date(ensureUtcSuffix(value));
   if (isNaN(date.getTime())) return "—";
 
   const month = String(date.getMonth() + 1).padStart(2, "0");

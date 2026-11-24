@@ -293,7 +293,8 @@ const PostEditor = ({ value, onChange }: PostEditorProps) => {
   return (
     <>
       <Editor
-        tinymceScriptSrc="https://cdnjs.cloudflare.com/ajax/libs/tinymce/7.6.0/tinymce.min.js"
+        tinymceScriptSrc="/tinymce/tinymce.min.js"
+        licenseKey="gpl"
         value={value}
         onEditorChange={onChange}
         init={{

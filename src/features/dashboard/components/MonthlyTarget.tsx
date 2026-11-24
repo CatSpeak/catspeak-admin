@@ -8,7 +8,7 @@ import {
   getDashboardStats,
   type DashboardStats,
 } from "../api/getDashboardStats";
-import { formatAmount } from "../../../lib/utils";
+import { formatAmount, getLocalIsoDateString } from "../../../lib/utils";
 
 interface MonthlyTargetProps {
   percentage?: number | null;
@@ -82,7 +82,7 @@ export default function MonthlyTarget({
       return 0;
     }
 
-    const todayStr = new Date().toISOString().split("T")[0];
+    const todayStr = getLocalIsoDateString();
     const todayItem = dashboardStats.dailyRevenue.find((item) =>
       item.date.startsWith(todayStr),
     );

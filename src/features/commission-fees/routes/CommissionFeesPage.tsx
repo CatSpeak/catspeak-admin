@@ -4,6 +4,7 @@ import { PageHeader } from "../../../components/ui/PageHeader";
 import Breadcrumb from "../../../components/ui/Breadcrumb";
 import { ConfirmModal } from "../../../components/ui/ConfirmModal";
 import { useToastStore } from "../../../stores/toastStore";
+import { useSubmitLock } from "../../../lib/useSubmitLock";
 import {
   getCommissionTiers,
   updateCommissionTiers,
@@ -24,6 +25,8 @@ const CommissionFeesPage: React.FC = () => {
   const [perSessionFee, setPerSessionFee] = useState<number>(50000);
   const [tuitionLoading, setTuitionLoading] = useState<boolean>(true);
   const [tuitionSaving, setTuitionSaving] = useState<boolean>(false);
+  const { runLocked: runTuitionLocked } = useSubmitLock();
+  const { runLocked: runTiersLocked } = useSubmitLock();
 
   const fetchTuitionConfig = async () => {
     try {
@@ -43,20 +46,22 @@ const CommissionFeesPage: React.FC = () => {
 
   const handleSaveTuitionConfig = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (baseFee < 0 || perSessionFee < 0) {
-      addToast("error", "Học phí cơ bản và phí mỗi buổi không được âm.");
+    if (!Number.isFinite(Number(baseFee)) || !Number.isFinite(Number(perSessionFee)) || Number(baseFee) < 0 || Number(perSessionFee) < 0) {
+      addToast("error", "Học phí cơ bản và phí mỗi buổi phải là số hợp lệ không âm.");
       return;
     }
-    try {
-      setTuitionSaving(true);
-      await updateTuitionFeeConfig({ baseFee: Number(baseFee), perSessionFee: Number(perSessionFee) });
-      addToast("success", "Cập nhật cấu hình học phí tối thiểu thành công.");
-    } catch (err: unknown) {
-      const errorMsg = err instanceof Error ? err.message : "Lỗi khi lưu cấu hình học phí tối thiểu.";
-      addToast("error", errorMsg);
-    } finally {
-      setTuitionSaving(false);
-    }
+    await runTuitionLocked(async () => {
+      try {
+        setTuitionSaving(true);
+        await updateTuitionFeeConfig({ baseFee: Number(baseFee), perSessionFee: Number(perSessionFee) });
+        addToast("success", "Cập nhật cấu hình học phí tối thiểu thành công.");
+      } catch (err: unknown) {
+        const errorMsg = err instanceof Error ? err.message : "Lỗi khi lưu cấu hình học phí tối thiểu.";
+        addToast("error", errorMsg);
+      } finally {
+        setTuitionSaving(false);
+      }
+    });
   };
 
   const fetchTiers = async () => {
@@ -203,17 +208,19 @@ const CommissionFeesPage: React.FC = () => {
     }
 
     setShowConfirmModal(false);
-    try {
-      setSaving(true);
-      await updateCommissionTiers(tiers);
-      addToast("success", "Lưu cấu hình phí mở lớp và hoa hồng thành công!");
-      await fetchTiers();
-    } catch (err: unknown) {
-      const errorMsg = err instanceof Error ? err.message : "Đã xảy ra lỗi khi lưu cấu hình.";
-      addToast("error", errorMsg);
-    } finally {
-      setSaving(false);
-    }
+    await runTiersLocked(async () => {
+      try {
+        setSaving(true);
+        await updateCommissionTiers(tiers);
+        addToast("success", "Lưu cấu hình phí mở lớp và hoa hồng thành công!");
+        await fetchTiers();
+      } catch (err: unknown) {
+        const errorMsg = err instanceof Error ? err.message : "Đã xảy ra lỗi khi lưu cấu hình.";
+        addToast("error", errorMsg);
+      } finally {
+        setSaving(false);
+      }
+    });
   };
 
   return (

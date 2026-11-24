@@ -1,5 +1,6 @@
 import { X } from "lucide-react"
 import { isVideoUrl } from "../../utils/bugReportMedia"
+import { useAuthenticatedMediaUrl } from "../../../../lib/authenticatedMedia"
 
 interface BugReportImageLightboxProps {
   imageUrl: string | null
@@ -14,6 +15,7 @@ export default function BugReportImageLightbox({
   onClose,
 }: BugReportImageLightboxProps) {
   const url = mediaUrl ?? imageUrl
+  const { url: resolvedUrl } = useAuthenticatedMediaUrl(url)
   if (!url) return null
   const isVideo = isVideoUrl(url)
 
@@ -37,20 +39,20 @@ export default function BugReportImageLightbox({
 
         {isVideo ? (
           <video
-            src={url}
+            src={resolvedUrl || undefined}
             controls
             autoPlay
             playsInline
             preload="metadata"
             className="w-auto h-auto max-w-[95vw] max-h-[90vh] rounded-2xl object-contain shadow-2xl border border-white/15 bg-black"
           />
-        ) : (
+        ) : resolvedUrl ? (
           <img
-            src={url}
+            src={resolvedUrl}
             alt="Screenshot Preview"
             className="w-auto h-auto max-w-[95vw] max-h-[90vh] rounded-2xl object-contain shadow-2xl border border-white/15 select-none"
           />
-        )}
+        ) : null}
       </div>
     </div>
   )

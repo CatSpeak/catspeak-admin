@@ -150,7 +150,9 @@ export default function VietNamDetailCard({
         if (langs.length >= 2) {
           for (let i = 0; i < langs.length; i++) {
             for (let j = i + 1; j < langs.length; j++) {
-              const pair = [langs[i], langs[j]].sort().join(" - ");
+              const pair = [langs[i], langs[j]]
+                .sort((a, b) => a.localeCompare(b))
+                .join(" - ");
               comboMap[pair] = (comboMap[pair] || 0) + 1;
             }
           }

@@ -11,6 +11,78 @@ import { formatDateTime } from "../../../../lib/utils"
 import type { BugReportDetail } from "../../api/bugReports"
 import { getReporterName } from "../../utils/bugReportUtils"
 import { parseBugReportMedia } from "../../utils/bugReportMedia"
+import { isSafeHttpUrl } from "../../../../lib/fileValidation"
+import {
+  openAuthenticatedMediaInNewTab,
+  useAuthenticatedMediaUrl,
+} from "../../../../lib/authenticatedMedia"
+
+function AuthenticatedScreenshotTile({
+  url,
+  index,
+  onPreview,
+}: {
+  url: string
+  index: number
+  onPreview: (url: string) => void
+}) {
+  const { url: resolvedUrl } = useAuthenticatedMediaUrl(url)
+  return (
+    <div
+      className="group relative rounded-xl border border-gray-200 overflow-hidden bg-gray-100 aspect-video cursor-pointer hover:shadow-md transition-all"
+      onClick={() => onPreview(url)}
+    >
+      {resolvedUrl && (
+        <img
+          src={resolvedUrl}
+          alt={`Screenshot ${index + 1}`}
+          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+          loading="lazy"
+          onError={(e) => {
+            ;(e.currentTarget.closest("div.group") as HTMLElement | null)?.classList.add("hidden")
+          }}
+        />
+      )}
+      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
+        <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/90 text-gray-800 text-[11px] font-semibold px-2 py-1 rounded-md shadow-sm">
+          Phóng to
+        </span>
+      </div>
+    </div>
+  )
+}
+
+function AuthenticatedVideoTile({
+  url,
+  index,
+  onPreview,
+}: {
+  url: string
+  index: number
+  onPreview: (url: string) => void
+}) {
+  const { url: resolvedUrl } = useAuthenticatedMediaUrl(url)
+  return (
+    <div className="rounded-xl border border-gray-200 overflow-hidden bg-black shadow-xs">
+      <video
+        src={resolvedUrl || undefined}
+        controls
+        preload="metadata"
+        playsInline
+        className="w-full aspect-video bg-black cursor-pointer"
+        onClick={() => onPreview(url)}
+      />
+      <button
+        type="button"
+        onClick={() => openAuthenticatedMediaInNewTab(url)}
+        className="w-full flex items-center gap-1.5 px-3 py-2 text-[11px] font-semibold text-primary hover:underline bg-white cursor-pointer"
+      >
+        <ExternalLink className="w-3 h-3" />
+        Mở video gốc #{index + 1} trong tab mới
+      </button>
+    </div>
+  )
+}
 
 interface BugReportOverviewTabProps {
   report: BugReportDetail
@@ -76,14 +148,20 @@ export default function BugReportOverviewTab({
             </div>
             <div className="flex items-center gap-2 text-gray-700 truncate">
               <Globe className="w-4 h-4 text-gray-400 shrink-0" />
-              <a
-                href={report.url}
-                target="_blank"
-                rel="noreferrer"
-                className="text-primary underline truncate hover:text-primary-dark"
-              >
-                {report.url}
-              </a>
+              {isSafeHttpUrl(report.url) ? (
+                <a
+                  href={report.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary underline truncate hover:text-primary-dark"
+                >
+                  {report.url}
+                </a>
+              ) : (
+                <span className="text-gray-600 truncate">
+                  {report.url || "—"}
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -116,28 +194,12 @@ export default function BugReportOverviewTab({
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
             {images.map((url, index) => (
-              <div
+              <AuthenticatedScreenshotTile
                 key={`img-${index}`}
-                className="group relative rounded-xl border border-gray-200 overflow-hidden bg-gray-100 aspect-video cursor-pointer hover:shadow-md transition-all"
-                onClick={() => onPreviewImage(url)}
-              >
-                <img
-                  src={url}
-                  alt={`Screenshot ${index + 1}`}
-                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  loading="lazy"
-                  onError={(e) => {
-                    // Broken storage URL: hide the tile but keep the
-                    // "open original" link below usable for diagnosis.
-                    ;(e.currentTarget.closest("div.group") as HTMLElement | null)?.classList.add("hidden")
-                  }}
-                />
-                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
-                  <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/90 text-gray-800 text-[11px] font-semibold px-2 py-1 rounded-md shadow-sm">
-                    Phóng to
-                  </span>
-                </div>
-              </div>
+                url={url}
+                index={index}
+                onPreview={onPreviewImage}
+              />
             ))}
           </div>
         </div>
@@ -160,28 +222,12 @@ export default function BugReportOverviewTab({
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {videos.map((url, index) => (
-              <div
+              <AuthenticatedVideoTile
                 key={`vid-${index}`}
-                className="rounded-xl border border-gray-200 overflow-hidden bg-black shadow-xs"
-              >
-                <video
-                  src={url}
-                  controls
-                  preload="metadata"
-                  playsInline
-                  className="w-full aspect-video bg-black cursor-pointer"
-                  onClick={() => (onPreviewVideo ?? onPreviewImage)(url)}
-                />
-                <a
-                  href={url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-1.5 px-3 py-2 text-[11px] font-semibold text-primary hover:underline bg-white"
-                >
-                  <ExternalLink className="w-3 h-3" />
-                  Mở video gốc #{index + 1} trong tab mới
-                </a>
-              </div>
+                url={url}
+                index={index}
+                onPreview={onPreviewVideo ?? onPreviewImage}
+              />
             ))}
           </div>
         </div>

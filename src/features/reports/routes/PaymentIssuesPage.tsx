@@ -26,6 +26,7 @@ import {
 } from "../../../lib/utils";
 import { useToastStore } from "../../../stores/toastStore";
 import { useLanguage } from "../../../stores/languageStore";
+import { useSubmitLock } from "../../../lib/useSubmitLock";
 
 export default function PaymentIssuesPage() {
   const { addToast } = useToastStore();
@@ -39,11 +40,12 @@ export default function PaymentIssuesPage() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [allIssuesForMetrics, setAllIssuesForMetrics] = useState<PaymentIssue[]>([]);
+  const { runLocked } = useSubmitLock();
 
   // Tải dữ liệu để tính metrics
   const loadMetricsData = useCallback(async () => {
     try {
-      const res = await getPaymentIssues({ pageSize: 1000 });
+      const res = await getPaymentIssues({ pageSize: 100 });
       setAllIssuesForMetrics(res.data);
     } catch (err) {
       console.error("Failed to load metric counts:", err);
@@ -141,38 +143,42 @@ export default function PaymentIssuesPage() {
   // Xử lý Duyệt/Từ chối Báo cáo
   const handleProcessReport = async (action: "Accept" | "Deny", reason: string) => {
     if (!selectedReport) return;
-    setIsProcessing(true);
-    try {
-      await processPaymentReport(selectedReport.reportId, { action, reason });
-      addToast(
-        "success",
-        action === "Accept"
-          ? (t.reports?.reportAcceptedSuccess || `Báo cáo sự cố #${selectedReport.reportId} đã được chấp nhận thành công.`).replace("{id}", String(selectedReport.reportId))
-          : (t.reports?.reportDeniedSuccess || `Báo cáo sự cố #${selectedReport.reportId} đã bị từ chối.`).replace("{id}", String(selectedReport.reportId)),
-      );
-      setRefreshTrigger((prev) => prev + 1);
-    } finally {
-      setIsProcessing(false);
-    }
+    await runLocked(async () => {
+      setIsProcessing(true);
+      try {
+        await processPaymentReport(selectedReport.reportId, { action, reason });
+        addToast(
+          "success",
+          action === "Accept"
+            ? (t.reports?.reportAcceptedSuccess || `Báo cáo sự cố #${selectedReport.reportId} đã được chấp nhận thành công.`).replace("{id}", String(selectedReport.reportId))
+            : (t.reports?.reportDeniedSuccess || `Báo cáo sự cố #${selectedReport.reportId} đã bị từ chối.`).replace("{id}", String(selectedReport.reportId)),
+        );
+        setRefreshTrigger((prev) => prev + 1);
+      } finally {
+        setIsProcessing(false);
+      }
+    });
   };
 
   // Xử lý Duyệt/Từ chối Hoàn tiền (PayOS Gateway)
   const handleProcessRefund = async (action: "Approve" | "Reject", reason: string, amount?: number) => {
     if (!selectedRefund) return;
-    setIsProcessing(true);
-    try {
-      const res = await processRefund(selectedRefund.refundId, { action, reason, amount });
-      addToast(
-        "success",
-        res.message ||
-        (action === "Approve"
-          ? (t.reports?.refundApprovedSuccess || `Yêu cầu hoàn tiền #${selectedRefund.refundId} đã được phê duyệt và chuyển khoản thành công.`).replace("{id}", String(selectedRefund.refundId))
-          : (t.reports?.refundRejectedSuccess || `Yêu cầu hoàn tiền #${selectedRefund.refundId} đã bị từ chối.`).replace("{id}", String(selectedRefund.refundId))),
-      );
-      setRefreshTrigger((prev) => prev + 1);
-    } finally {
-      setIsProcessing(false);
-    }
+    await runLocked(async () => {
+      setIsProcessing(true);
+      try {
+        const res = await processRefund(selectedRefund.refundId, { action, reason, amount });
+        addToast(
+          "success",
+          res.message ||
+          (action === "Approve"
+            ? (t.reports?.refundApprovedSuccess || `Yêu cầu hoàn tiền #${selectedRefund.refundId} đã được phê duyệt và chuyển khoản thành công.`).replace("{id}", String(selectedRefund.refundId))
+            : (t.reports?.refundRejectedSuccess || `Yêu cầu hoàn tiền #${selectedRefund.refundId} đã bị từ chối.`).replace("{id}", String(selectedRefund.refundId))),
+        );
+        setRefreshTrigger((prev) => prev + 1);
+      } finally {
+        setIsProcessing(false);
+      }
+    });
   };
 
   return (

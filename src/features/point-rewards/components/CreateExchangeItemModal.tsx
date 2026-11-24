@@ -3,9 +3,11 @@ import { X, AlertCircle } from "lucide-react"
 import { useToastStore } from "../../../stores/toastStore"
 import { useLanguage } from "../../../stores/languageStore"
 import { getApiErrorMessage } from "../../../lib/axios"
+import { useSubmitLock } from "../../../lib/useSubmitLock"
 import {
   formatDateToUtcStartOfDay,
   formatDateToUtcEndOfDay,
+  getLocalIsoDateString,
   parseDateToIsoDate,
 } from "../../../lib/utils"
 import {
@@ -35,6 +37,7 @@ export const CreateExchangeItemModal: React.FC<CreateExchangeItemModalProps> = (
 }) => {
   const { t } = useLanguage()
   const { addToast } = useToastStore()
+  const { runLocked } = useSubmitLock()
 
   const isEditMode = Boolean(editingItem)
 
@@ -92,8 +95,7 @@ export const CreateExchangeItemModal: React.FC<CreateExchangeItemModalProps> = (
       setTotalQuantity("")
       setLimitPerUser("1")
       // Default validFrom to today
-      const today = new Date().toISOString().substring(0, 10)
-      setValidFrom(today)
+      setValidFrom(getLocalIsoDateString())
       setValidTo("")
       setErrorMessage(null)
     }
@@ -156,46 +158,58 @@ export const CreateExchangeItemModal: React.FC<CreateExchangeItemModalProps> = (
         ? Number(totalQuantity)
         : null
 
-    setIsSubmitting(true)
-
-    try {
-      if (isEditMode && editingItem) {
-        const updatePayload: UpdatePointRedemptionItemRequest = {
-          courseId: courseId ? Number(courseId) : null,
-          pointsRequired: pointsNum,
-          totalQuantity: parsedTotalQuantity,
-          limitPerUser: limitNum,
-          validFrom: utcValidFrom || new Date(validFrom).toISOString(),
-          validTo: utcValidTo,
-        }
-
-        const result = await updatePointRedemptionItem(editingItem.id, updatePayload)
-        addToast("success", t.pointRewards.modal.updateSuccess)
-        onSuccess(result)
-        onClose()
-      } else {
-        const createPayload: CreatePointRedemptionItemRequest = {
-          voucherId: Number(voucherId),
-          courseId: courseId ? Number(courseId) : null,
-          pointsRequired: pointsNum,
-          totalQuantity: parsedTotalQuantity,
-          limitPerUser: limitNum,
-          validFrom: utcValidFrom || new Date(validFrom).toISOString(),
-          validTo: utcValidTo,
-        }
-
-        const result = await createPointRedemptionItem(createPayload)
-        addToast("success", t.pointRewards.modal.createSuccess)
-        onSuccess(result)
-        onClose()
-      }
-    } catch (err: unknown) {
-      const errorMsg = getApiErrorMessage(err, t.pointRewards.toasts.actionError)
-      setErrorMessage(errorMsg)
-      addToast("error", errorMsg)
-    } finally {
-      setIsSubmitting(false)
+    if (
+      parsedTotalQuantity !== null &&
+      (!Number.isInteger(parsedTotalQuantity) || parsedTotalQuantity <= 0)
+    ) {
+      const msg = "Tổng số lượng phải là số nguyên lớn hơn 0."
+      setErrorMessage(msg)
+      addToast("warning", msg)
+      return
     }
+
+    await runLocked(async () => {
+      setIsSubmitting(true)
+
+      try {
+        if (isEditMode && editingItem) {
+          const updatePayload: UpdatePointRedemptionItemRequest = {
+            courseId: courseId ? Number(courseId) : null,
+            pointsRequired: pointsNum,
+            totalQuantity: parsedTotalQuantity,
+            limitPerUser: limitNum,
+            validFrom: utcValidFrom || new Date(validFrom).toISOString(),
+            validTo: utcValidTo,
+          }
+
+          const result = await updatePointRedemptionItem(editingItem.id, updatePayload)
+          addToast("success", t.pointRewards.modal.updateSuccess)
+          onSuccess(result)
+          onClose()
+        } else {
+          const createPayload: CreatePointRedemptionItemRequest = {
+            voucherId: Number(voucherId),
+            courseId: courseId ? Number(courseId) : null,
+            pointsRequired: pointsNum,
+            totalQuantity: parsedTotalQuantity,
+            limitPerUser: limitNum,
+            validFrom: utcValidFrom || new Date(validFrom).toISOString(),
+            validTo: utcValidTo,
+          }
+
+          const result = await createPointRedemptionItem(createPayload)
+          addToast("success", t.pointRewards.modal.createSuccess)
+          onSuccess(result)
+          onClose()
+        }
+      } catch (err: unknown) {
+        const errorMsg = getApiErrorMessage(err, t.pointRewards.toasts.actionError)
+        setErrorMessage(errorMsg)
+        addToast("error", errorMsg)
+      } finally {
+        setIsSubmitting(false)
+      }
+    })
   }
 
   return (

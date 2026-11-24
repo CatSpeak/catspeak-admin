@@ -1,6 +1,6 @@
 import { useState, useCallback, useMemo, useRef } from "react";
-import DOMPurify from "dompurify";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { sanitizeHtml } from "../../../lib/sanitize";
 
 interface PostContentProps {
   html: string;
@@ -270,17 +270,17 @@ const CONTENT_CLASSES = [
 
 const PostContent = ({ html, className = "" }: PostContentProps) => {
   const segments = useMemo(() => {
-    const sanitized = DOMPurify.sanitize(html, {
-      ADD_ATTR: [
-        "width",
-        "height",
-        "border",
-        "cellpadding",
-        "cellspacing",
-        "class",
-      ],
-      ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto):|\/|#)/i,
-    });
+    const sanitized = sanitizeHtml(html, [
+      "width",
+      "height",
+      "border",
+      "cellpadding",
+      "cellspacing",
+      "class",
+      "style",
+      "target",
+      "rel",
+    ]);
     return parseContentSegments(sanitized);
   }, [html]);
 

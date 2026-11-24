@@ -23,6 +23,7 @@ import {
   BroadcastEmailEditor,
   type BroadcastEmailEditorRef,
 } from "../components/BroadcastEmailEditor";
+import { sanitizeHtml } from "../../../lib/sanitize";
 
 interface BroadcastItem {
   id: number;
@@ -128,7 +129,7 @@ const BroadcastMailPage: React.FC = () => {
   const [logSearch, setLogSearch] = useState("");
 
   // Fetch Estimate
-  const handleEstimate = async () => {
+  const handleEstimate = async (signal?: AbortSignal) => {
     setEstimating(true);
     try {
       const importedList = isImportCsv
@@ -146,22 +147,43 @@ const BroadcastMailPage: React.FC = () => {
           targetCountries: isFilterCountries ? selectedCountries : null,
           importedEmails: isImportCsv ? importedList : null,
         },
+        { signal },
       );
 
-      setEstimatedRecipients(res.data.estimatedCount);
+      if (!signal?.aborted) {
+        setEstimatedRecipients(res.data.estimatedCount);
+      }
     } catch (err: any) {
+      if (
+        err?.name === "CanceledError" ||
+        err?.name === "AbortError" ||
+        err?.code === "ERR_CANCELED"
+      ) {
+        return;
+      }
       console.error("Failed to estimate recipients", err);
     } finally {
-      setEstimating(false);
+      if (!signal?.aborted) {
+        setEstimating(false);
+      }
     }
   };
 
   useEffect(() => {
-    if (activeTab === "compose") {
-      handleEstimate();
-    } else {
+    if (activeTab !== "compose") {
       fetchHistory();
+      return undefined;
     }
+
+    const controller = new AbortController();
+    const timerId = setTimeout(() => {
+      handleEstimate(controller.signal);
+    }, 300);
+
+    return () => {
+      clearTimeout(timerId);
+      controller.abort();
+    };
   }, [
     isAllUsers,
     isFilterRoles,
@@ -775,7 +797,7 @@ const BroadcastMailPage: React.FC = () => {
                 <div className="border border-gray-200 rounded-xl p-6 bg-white min-h-[300px]">
                   <div
                     className="prose max-w-none text-gray-800 text-sm"
-                    dangerouslySetInnerHTML={{ __html: getActiveContentHtml() }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(getActiveContentHtml()) }}
                   />
                 </div>
               )}
@@ -988,7 +1010,7 @@ const BroadcastMailPage: React.FC = () => {
                   </span>
                 </div>
                 <button
-                  onClick={handleEstimate}
+                  onClick={() => handleEstimate()}
                   disabled={estimating}
                   className="p-2 bg-white rounded-lg border border-gray-200 hover:bg-gray-100 text-gray-600"
                 >

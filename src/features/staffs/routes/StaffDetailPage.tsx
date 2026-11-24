@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useStaffDetail } from "../hooks/useStaffDetail";
 import { useLanguage } from "../../../stores/languageStore";
@@ -8,6 +8,7 @@ import { PermissionMatrixModal } from "../components/PermissionMatrixModal";
 import { demoteStaffToUser } from "../api/permissions";
 import { ShieldCheck, UserMinus } from "lucide-react";
 import { getApiErrorMessage } from "../../../lib/axios";
+import { useSubmitLock } from "../../../lib/useSubmitLock";
 
 import { ConfirmModal } from "../../../components/ui/ConfirmModal";
 
@@ -18,6 +19,16 @@ export default function StaffDetailPage() {
   const { t } = useLanguage();
   const currentUser = useAuthStore((state) => state.user);
   const isPrimaryAdmin = currentUser?.roleId === 1;
+  const { runLocked } = useSubmitLock();
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
 
   const [isPermModalOpen, setIsPermModalOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -27,20 +38,25 @@ export default function StaffDetailPage() {
 
   const executeDemote = async () => {
     if (!staff || !isPrimaryAdmin) return;
-    try {
-      setDemoting(true);
-      setActionError(null);
-      setActionSuccess(null);
+    await runLocked(async () => {
+      try {
+        setDemoting(true);
+        setActionError(null);
+        setActionSuccess(null);
 
-      await demoteStaffToUser(staff.accountId);
-      setActionSuccess(`Đã hạ cấp tài khoản '${staff.username}' xuống User thành công.`);
-      if (refetch) await refetch();
-      setTimeout(() => navigate("/staffs"), 1500);
-    } catch (err) {
-      setActionError(getApiErrorMessage(err, "Không thể hạ cấp tài khoản nhân viên."));
-    } finally {
-      setDemoting(false);
-    }
+        await demoteStaffToUser(staff.accountId);
+        setActionSuccess(`Đã hạ cấp tài khoản '${staff.username}' xuống User thành công.`);
+        if (refetch) await refetch();
+        if (redirectTimerRef.current) {
+          clearTimeout(redirectTimerRef.current);
+        }
+        redirectTimerRef.current = setTimeout(() => navigate("/staffs"), 1500);
+      } catch (err) {
+        setActionError(getApiErrorMessage(err, "Không thể hạ cấp tài khoản nhân viên."));
+      } finally {
+        setDemoting(false);
+      }
+    });
   };
 
   if (loading) {

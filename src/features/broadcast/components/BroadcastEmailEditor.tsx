@@ -56,7 +56,8 @@ export const BroadcastEmailEditor = forwardRef<
   return (
     <div className="rounded-xl border border-gray-200 overflow-hidden focus-within:ring-2 focus-within:ring-[#8f0d15] focus-within:border-transparent transition-all">
       <Editor
-        tinymceScriptSrc="https://cdnjs.cloudflare.com/ajax/libs/tinymce/7.6.0/tinymce.min.js"
+        tinymceScriptSrc="/tinymce/tinymce.min.js"
+        licenseKey="gpl"
         value={value}
         onEditorChange={onChange}
         init={{
@@ -109,9 +110,9 @@ export const BroadcastEmailEditor = forwardRef<
             const input = document.createElement("input");
             input.setAttribute("type", "file");
             if (meta.filetype === "image") {
-              input.setAttribute("accept", "image/*");
+              input.setAttribute("accept", "image/png,image/jpeg,image/webp,image/gif");
             } else {
-              input.setAttribute("accept", "*/*");
+              input.setAttribute("accept", ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip");
             }
 
             input.onchange = function () {
