@@ -200,7 +200,7 @@ function enrichRateLimitError(error: AxiosError<ApiErrorResponse>): void {
       existing && typeof existing === "object" ? existing : ({} as ApiErrorResponse);
     error.response.data = {
       ...base,
-      code: (base as { code?: string }).code || "RATE_LIMITED",
+      code: (base as { code?: string }).code || "RATE_LIMIT_EXCEEDED",
       retryAfterSeconds: retryAfterSeconds ?? undefined,
       message: base.message || base.detail || msg,
     } as ApiErrorResponse & { code: string; retryAfterSeconds?: number };

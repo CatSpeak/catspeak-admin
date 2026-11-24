@@ -262,7 +262,7 @@ describe("axiosClient response interceptor & refresh token", () => {
     await expect(responseHandler.rejected(mockError)).rejects.toBe(mockError);
 
     expect(mockError.retryAfterSeconds).toBe(45);
-    expect(mockError.response.data.code).toBe("RATE_LIMITED");
+    expect(mockError.response.data.code).toBe("RATE_LIMIT_EXCEEDED");
     expect(mockError.response.data.retryAfterSeconds).toBe(45);
   });
 
