@@ -5,6 +5,90 @@ import { requestRefreshToken } from "../features/auth/api/refreshToken";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "/api";
 
+// CS-15: the Admin JWT must only ever be sent to first-party API origins.
+// This allowlist is combined with the origin of the configured API base URL
+// and the current window origin at check time.
+const ADMIN_API_ORIGINS = [
+  "https://admin-api.catspeak.com.vn",
+  "https://admin-staging-api.catspeak.com.vn",
+];
+
+function isLocalHostname(hostname: string): boolean {
+  return (
+    hostname === "localhost" ||
+    hostname === "127.0.0.1" ||
+    hostname === "[::1]"
+  );
+}
+
+function buildTrustedApiOrigins(): Set<string> {
+  const origins = new Set<string>(ADMIN_API_ORIGINS);
+  if (typeof window !== "undefined" && window.location?.origin) {
+    origins.add(window.location.origin);
+  }
+  if (
+    API_BASE_URL &&
+    !API_BASE_URL.startsWith("/") &&
+    !API_BASE_URL.startsWith("//")
+  ) {
+    try {
+      origins.add(new URL(API_BASE_URL).origin);
+    } catch {
+      /* ignore malformed env value */
+    }
+  }
+  return origins;
+}
+
+const TRUSTED_API_ORIGINS = buildTrustedApiOrigins();
+
+function resolveRequestUrl(rawUrl: string, baseURL?: string): URL | null {
+  const fallbackOrigin =
+    typeof window !== "undefined" && window.location?.origin
+      ? window.location.origin
+      : "http://localhost";
+  try {
+    if (/^[a-z][a-z0-9+.-]*:/i.test(rawUrl)) {
+      return new URL(rawUrl);
+    }
+    const base = baseURL || API_BASE_URL;
+    const absoluteBase = /^[a-z][a-z0-9+.-]*:/i.test(base)
+      ? base
+      : new URL(base, fallbackOrigin).toString();
+    return new URL(rawUrl, absoluteBase);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Returns true only for same-origin relative requests or absolute URLs whose
+ * origin exactly matches a trusted first-party API origin.
+ */
+export function isTrustedApiRequestUrl(
+  rawUrl?: string | null,
+  baseURL?: string,
+): boolean {
+  if (!rawUrl || typeof rawUrl !== "string") return false;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return false;
+  // Protocol-relative URLs point at a foreign host.
+  if (trimmed.startsWith("//")) return false;
+  // Root-relative requests stay on the current origin.
+  if (trimmed.startsWith("/")) return true;
+
+  const parsed = resolveRequestUrl(trimmed, baseURL);
+  if (!parsed) return false;
+
+  const isAllowedLocalHttp =
+    import.meta.env.DEV &&
+    parsed.protocol === "http:" &&
+    isLocalHostname(parsed.hostname);
+  if (parsed.protocol !== "https:" && !isAllowedLocalHttp) return false;
+
+  return TRUSTED_API_ORIGINS.has(parsed.origin);
+}
+
 export const axiosClient = axios.create({
   baseURL: API_BASE_URL,
   headers: {
@@ -18,9 +102,18 @@ export const axiosClient = axios.create({
 // Request Interceptor: Tự động gắn Access Token vào mọi request gửi đi
 axiosClient.interceptors.request.use((config) => {
   const token = useAuthStore.getState().token;
+  const trusted = isTrustedApiRequestUrl(config.url, config.baseURL);
 
-  if (token) {
+  if (token && trusted) {
     config.headers.Authorization = `Bearer ${token}`;
+  } else if (config.headers) {
+    // CS-15: never leak the Admin JWT to an absolute foreign URL, even if a
+    // caller (or a stale default) pre-set the header.
+    if (typeof config.headers.delete === "function") {
+      config.headers.delete("Authorization");
+    } else {
+      delete (config.headers as Record<string, unknown>).Authorization;
+    }
   }
 
   return config;
@@ -149,8 +242,8 @@ export async function refreshSessionTokens(): Promise<string> {
         .getState()
         .setTokens(newAccessToken, newRefreshToken, user);
 
-      axiosClient.defaults.headers.common["Authorization"] =
-        `Bearer ${newAccessToken}`;
+      // CS-15: do not set a global default Authorization header — the request
+      // interceptor attaches the token only for trusted API origins.
 
       processQueue(null, newAccessToken);
       return newAccessToken;

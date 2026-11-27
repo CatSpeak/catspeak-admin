@@ -4,7 +4,7 @@ import axios, {
   type AxiosAdapter,
   type InternalAxiosRequestConfig,
 } from "axios";
-import { axiosClient, ensureValidAccessToken } from "./axios";
+import { axiosClient, ensureValidAccessToken, isTrustedApiRequestUrl } from "./axios";
 import { useAuthStore } from "../stores/authStore";
 import type { AuthUser, AuthResponse } from "../features/auth/types";
 import * as refreshApi from "../features/auth/api/refreshToken";
@@ -271,5 +271,73 @@ describe("axiosClient response interceptor & refresh token", () => {
     const valid = await ensureValidAccessToken();
     expect(valid).toBe(false);
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
+  });
+});
+
+describe("CS-15 bearer origin guard", () => {
+  const adminUser: AuthUser = {
+    accountId: 1,
+    username: "admin_test",
+    email: "admin@catspeak.com",
+    roleId: 1,
+    roleName: "Admin",
+  };
+
+  const getRequestInterceptor = () =>
+    (
+      axiosClient.interceptors.request as unknown as {
+        handlers: Array<{ fulfilled: (config: unknown) => unknown }>;
+      }
+    ).handlers[0];
+
+  beforeEach(() => {
+    useAuthStore.getState().logout();
+  });
+
+  it("accepts relative paths and exact first-party API origins", () => {
+    expect(isTrustedApiRequestUrl("/Admin/users")).toBe(true);
+    expect(
+      isTrustedApiRequestUrl("https://admin-api.catspeak.com.vn/Admin/users"),
+    ).toBe(true);
+    expect(
+      isTrustedApiRequestUrl("https://admin-staging-api.catspeak.com.vn/Admin"),
+    ).toBe(true);
+  });
+
+  it("rejects protocol-relative and foreign absolute URLs", () => {
+    expect(isTrustedApiRequestUrl("//evil.example/steal")).toBe(false);
+    expect(isTrustedApiRequestUrl("https://evil.example/steal")).toBe(false);
+    expect(isTrustedApiRequestUrl("javascript:alert(1)")).toBe(false);
+  });
+
+  it("never attaches the Admin JWT to a foreign origin", () => {
+    useAuthStore
+      .getState()
+      .login("admin-jwt", "refresh-token", adminUser);
+
+    const interceptor = getRequestInterceptor();
+
+    const trustedConfig = {
+      url: "https://admin-api.catspeak.com.vn/Admin/users",
+      headers: new AxiosHeaders(),
+    };
+    interceptor.fulfilled(trustedConfig);
+    expect(trustedConfig.headers.get("Authorization")).toBe(
+      "Bearer admin-jwt",
+    );
+
+    const hostileConfig = {
+      url: "https://evil.example/steal",
+      headers: new AxiosHeaders(),
+    };
+    interceptor.fulfilled(hostileConfig);
+    expect(hostileConfig.headers.get("Authorization")).toBeUndefined();
+
+    const preSetHostileConfig = {
+      url: "https://evil.example/steal",
+      headers: new AxiosHeaders({ Authorization: "Bearer admin-jwt" }),
+    };
+    interceptor.fulfilled(preSetHostileConfig);
+    expect(preSetHostileConfig.headers.get("Authorization")).toBeUndefined();
   });
 });

@@ -123,6 +123,10 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: "auth-storage",
+      // TODO(security) — Phase 2B (D2-01 / CS-21): move refreshToken (and keep
+      // the access token short-lived in memory) to HttpOnly; Secure;
+      // SameSite cookies with CSRF protection. sessionStorage is intentionally
+      // kept in Phase 2A; the XSS sinks on this origin are closed via CSP.
       storage: createJSONStorage(() => {
         if (
           typeof window !== "undefined" &&

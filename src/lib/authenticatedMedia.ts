@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { axiosClient } from "./axios";
+import { axiosClient, isTrustedApiRequestUrl } from "./axios";
 
 const PROTECTED_PATH_PREFIXES = [
   "/api/admin/bug-reports/",
@@ -22,6 +22,8 @@ export function isProtectedMediaUrl(rawUrl?: string | null): boolean {
       trimmed.startsWith("/api/");
   }
   if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+    // CS-15: only first-party API origins may receive the Admin bearer token.
+    if (!isTrustedApiRequestUrl(trimmed)) return false;
     try {
       const parsed = new URL(trimmed);
       return PROTECTED_PATH_PREFIXES.some((prefix) =>

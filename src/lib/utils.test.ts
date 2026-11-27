@@ -49,4 +49,15 @@ describe("admin utils timezone & security helpers", () => {
     );
     expect(isProtectedMediaUrl("blob:https://admin.catspeak/123")).toBe(false);
   });
+
+  it("does not treat a protected-looking path on a foreign origin as protected", () => {
+    expect(
+      isProtectedMediaUrl("https://evil.example/api/admin/bug-reports/1"),
+    ).toBe(false);
+    expect(
+      isProtectedMediaUrl(
+        "https://admin-api.catspeak.com.vn/api/admin/bug-reports/1",
+      ),
+    ).toBe(true);
+  });
 });
