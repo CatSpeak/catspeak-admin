@@ -60,4 +60,13 @@ describe("admin utils timezone & security helpers", () => {
       ),
     ).toBe(true);
   });
+
+  it("rejects protocol-relative media URLs (R6-6)", () => {
+    expect(
+      isProtectedMediaUrl("//evil.example/api/admin/bug-reports/1"),
+    ).toBe(false);
+    expect(
+      isProtectedMediaUrl("//evil.example/api/payments/reports/1/proof"),
+    ).toBe(false);
+  });
 });

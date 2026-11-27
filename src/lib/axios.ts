@@ -25,6 +25,9 @@ function buildTrustedApiOrigins(): Set<string> {
   const origins = new Set<string>(ADMIN_API_ORIGINS);
   if (typeof window !== "undefined" && window.location?.origin) {
     origins.add(window.location.origin);
+  } else if (import.meta.env.DEV) {
+    // Node/test environment: relative requests resolve against localhost.
+    origins.add("http://localhost");
   }
   if (
     API_BASE_URL &&
@@ -74,9 +77,9 @@ export function isTrustedApiRequestUrl(
   if (!trimmed) return false;
   // Protocol-relative URLs point at a foreign host.
   if (trimmed.startsWith("//")) return false;
-  // Root-relative requests stay on the current origin.
-  if (trimmed.startsWith("/")) return true;
 
+  // Every relative path is resolved against `baseURL` (or the app origin) so a
+  // caller-supplied foreign baseURL cannot bypass the allowlist.
   const parsed = resolveRequestUrl(trimmed, baseURL);
   if (!parsed) return false;
 
@@ -362,6 +365,15 @@ axiosClient.interceptors.response.use(
     }
 
     if (error.response?.status === 401 && !originalRequest._retry) {
+      // Never refresh/retry a 401 coming from a non-first-party origin.
+      if (
+        !isTrustedApiRequestUrl(
+          originalRequest.url,
+          originalRequest.baseURL,
+        )
+      ) {
+        throw error;
+      }
       return handleUnauthorizedError(error, originalRequest);
     }
 

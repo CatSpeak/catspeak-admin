@@ -17,6 +17,7 @@ export function isProtectedMediaUrl(rawUrl?: string | null): boolean {
   if (!trimmed || trimmed.startsWith("blob:") || trimmed.startsWith("data:")) {
     return false;
   }
+  if (trimmed.startsWith("//")) return false;
   if (trimmed.startsWith("/")) {
     return PROTECTED_PATH_PREFIXES.some((prefix) => trimmed.startsWith(prefix)) ||
       trimmed.startsWith("/api/");

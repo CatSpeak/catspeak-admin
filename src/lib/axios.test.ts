@@ -291,6 +291,7 @@ describe("CS-15 bearer origin guard", () => {
     ).handlers[0];
 
   beforeEach(() => {
+    vi.restoreAllMocks();
     useAuthStore.getState().logout();
   });
 
@@ -308,6 +309,43 @@ describe("CS-15 bearer origin guard", () => {
     expect(isTrustedApiRequestUrl("//evil.example/steal")).toBe(false);
     expect(isTrustedApiRequestUrl("https://evil.example/steal")).toBe(false);
     expect(isTrustedApiRequestUrl("javascript:alert(1)")).toBe(false);
+  });
+
+  it("rejects a caller-supplied foreign baseURL (R6-6)", () => {
+    expect(isTrustedApiRequestUrl("/steal", "https://evil.example")).toBe(
+      false,
+    );
+    expect(
+      isTrustedApiRequestUrl(
+        "/Admin/users",
+        "https://admin-api.catspeak.com.vn",
+      ),
+    ).toBe(true);
+  });
+
+  it("does not refresh or retry a 401 returned by a foreign origin", async () => {
+    useAuthStore
+      .getState()
+      .login("expired-access-token", "valid-refresh-token", adminUser);
+
+    const requestRefreshTokenSpy = vi.spyOn(
+      refreshApi,
+      "requestRefreshToken",
+    );
+
+    const mockError = {
+      response: { status: 401 },
+      config: {
+        url: "/steal",
+        baseURL: "https://evil.example",
+        headers: new AxiosHeaders(),
+      },
+    };
+
+    await expect(getResponseInterceptor().rejected(mockError)).rejects.toBe(
+      mockError,
+    );
+    expect(requestRefreshTokenSpy).not.toHaveBeenCalled();
   });
 
   it("never attaches the Admin JWT to a foreign origin", () => {
