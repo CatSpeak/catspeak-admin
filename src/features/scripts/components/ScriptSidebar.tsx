@@ -137,6 +137,33 @@ export default function ScriptSidebar({
             <span className="bg-orange-50 text-orange-600 border border-orange-100 text-[10px] font-bold px-2 py-0.5 rounded-md">JA</span>
           </div>
 
+          {/* Vietnamese */}
+          <div
+            className={`p-3 rounded-lg border-2 cursor-pointer transition-all flex items-center justify-between bg-white ${
+              communities.includes("Vietnamese")
+                ? "border-primary shadow-sm"
+                : "border-gray-200 hover:border-primary/40"
+            }`}
+            onClick={() => handleToggleCommunity("Vietnamese")}
+          >
+            <div className="flex items-start gap-3">
+              <div
+                className={`mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-all ${
+                  communities.includes("Vietnamese")
+                    ? "border-[5px] border-primary bg-white"
+                    : "border border-gray-300 bg-white"
+                }`}
+              >
+              </div>
+              <div>
+                <div className={`font-bold text-sm ${communities.includes("Vietnamese") ? "text-gray-900" : "text-gray-700"}`}>
+                  {t.scripts?.communityViTitle || "Vietnamese Community"}
+                </div>
+              </div>
+            </div>
+            <span className="bg-emerald-50 text-emerald-700 border border-emerald-100 text-[10px] font-bold px-2 py-0.5 rounded-md">VI</span>
+          </div>
+
           <div className="pt-2">
             <Button
               type="button"

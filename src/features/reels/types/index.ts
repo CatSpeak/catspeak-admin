@@ -1,5 +1,12 @@
 export type ReelPrivacy = "Public" | "Private";
 
+export type ReelLanguageCommunity =
+  | "All"
+  | "English"
+  | "Chinese"
+  | "Japanese"
+  | "Vietnamese";
+
 // Mapped statuses for the frontend UI display
 export type ReelStatus = "Published" | "Draft" | "Processing" | "Failed";
 export type ChallengeStatusFilter = "All" | "Active" | "Upcoming" | "Completed";
@@ -67,7 +74,7 @@ export interface UploadReelPayload {
   Title: string;
   Description: string;
   Privacy: ReelPrivacy;
-  LanguageCommunity: "All" | "English" | "Chinese" | "Japanese";
+  LanguageCommunity: ReelLanguageCommunity;
   VideoFile: File;
   CoverFile?: File | null;
   Tags?: string[];

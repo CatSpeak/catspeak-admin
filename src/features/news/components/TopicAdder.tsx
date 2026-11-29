@@ -105,6 +105,8 @@ export default function TopicAdder({
       return t.room?.languages?.Chinese || "Tiếng Trung";
     if (lang === 3 || lang === "Japanese")
       return t.room?.languages?.Japanese || "Tiếng Nhật";
+    if (lang === 4 || lang === "Vietnamese" || lang === "vi" || lang === "vn")
+      return t.room?.languages?.Vietnamese || "Tiếng Việt";
     return String(lang);
   };
 

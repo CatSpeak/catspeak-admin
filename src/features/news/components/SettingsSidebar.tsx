@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Globe, Lock, X } from "lucide-react";
 import { COMMUNITIES, isTopicMatchingCommunity } from "../constants";
-import type { TagItem, Topic } from "../types";
+import type { TagItem, Topic, LanguageCommunity } from "../types";
 import { useLanguage } from "../../../stores/languageStore";
 import { useToastStore } from "../../../stores/toastStore";
 import Badge from "../../../components/ui/Badge";
@@ -18,8 +18,8 @@ interface SettingsSidebarProps {
   publishTime: string;
   onPublishDateChange: (val: string) => void;
   onPublishTimeChange: (val: string) => void;
-  community: "All" | "English" | "Chinese" | "Japanese";
-  onCommunityChange: (val: "All" | "English" | "Chinese" | "Japanese") => void;
+  community: LanguageCommunity;
+  onCommunityChange: (val: LanguageCommunity) => void;
   tags?: TagItem[];
   activeTagId?: number | null;
   onTagToggle?: (id: number) => void;

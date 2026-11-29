@@ -6,7 +6,7 @@ import {
   ALLOWED_IMAGE_TYPES,
 } from "../constants";
 import Button from "../../../components/ui/Button";
-import type { ReelPrivacy } from "../types";
+import type { ReelPrivacy, ReelLanguageCommunity } from "../types";
 import { useLanguage } from "../../../stores/languageStore";
 
 interface ReelUploadZoneProps {
@@ -15,7 +15,7 @@ interface ReelUploadZoneProps {
     Title: string;
     Description: string;
     Privacy: ReelPrivacy;
-    LanguageCommunity: "All" | "English" | "Chinese" | "Japanese";
+    LanguageCommunity: ReelLanguageCommunity;
     VideoFile: File;
     CoverFile?: File | null;
     Tags: string[];
@@ -40,9 +40,8 @@ export default function ReelUploadZone({
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [privacy, setPrivacy] = useState<ReelPrivacy>("Public");
-  const [languageCommunity, setLanguageCommunity] = useState<
-    "All" | "English" | "Chinese" | "Japanese"
-  >("All");
+  const [languageCommunity, setLanguageCommunity] =
+    useState<ReelLanguageCommunity>("All");
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [tagsInput, setTagsInput] = useState("");
@@ -354,7 +353,7 @@ export default function ReelUploadZone({
                     value={languageCommunity}
                     onChange={(e) =>
                       setLanguageCommunity(
-                        e.target.value as "All" | "English" | "Chinese" | "Japanese",
+                        e.target.value as ReelLanguageCommunity,
                       )
                     }
                     className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary cursor-pointer transition-all font-medium"
@@ -363,6 +362,7 @@ export default function ReelUploadZone({
                     <option value="English">{t.room?.languages?.English || "English"}</option>
                     <option value="Chinese">{t.room?.languages?.Chinese || "Chinese"}</option>
                     <option value="Japanese">{t.room?.languages?.Japanese || "Japanese"}</option>
+                    <option value="Vietnamese">{t.room?.languages?.Vietnamese || "Vietnamese"}</option>
                   </select>
                 </div>
 

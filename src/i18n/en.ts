@@ -1036,11 +1036,19 @@ const en = {
       N3: "N3",
       N4: "N4",
       N5: "N5",
+      VNS1: "VNS 1",
+      VNS2: "VNS 2",
+      VNS3: "VNS 3",
+      VNS4: "VNS 4",
+      VNS5: "VNS 5",
+      VNS6: "VNS 6",
+      Native: "Native",
     },
     levelGroups: {
       HSK: "HSK Levels",
       CEFR: "CEFR Levels",
       JLPT: "JLPT Levels",
+      VNS: "VNS Levels",
       Other: "Other Levels",
     },
     categories: {
@@ -1826,6 +1834,8 @@ const en = {
     communityChDesc: "1,200 students",
     communityJaTitle: "Japanese Community",
     communityJaDesc: "1,120 students",
+    communityViTitle: "Vietnamese Community",
+    communityViDesc: "Now open",
     addCommunityBtn: "Add community",
     communityWarning: "1 script can apply to multiple communities. The system automatically links the corresponding dictionaries.",
     

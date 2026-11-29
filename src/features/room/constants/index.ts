@@ -14,6 +14,7 @@ export const LANGUAGE_TYPES: { value: NonNullable<LanguageType>; label: string; 
   { value: "Chinese", label: "Chinese", flag: "/flags/cn.svg" },
   { value: "English", label: "English", flag: "/flags/en.svg" },
   { value: "Japanese", label: "Japanese", flag: "/flags/jp.svg" },
+  { value: "Vietnamese", label: "Vietnamese", flag: "/flags/vn.svg" },
 ];
 
 export const REQUIRED_LEVELS: { value: RequiredLevel; label: string; group: string }[] = [
@@ -37,6 +38,13 @@ export const REQUIRED_LEVELS: { value: RequiredLevel; label: string; group: stri
   { value: "N3", label: "N3", group: "JLPT" },
   { value: "N2", label: "N2", group: "JLPT" },
   { value: "N1", label: "N1", group: "JLPT" },
+  { value: "VNS1", label: "VNS 1", group: "VNS" },
+  { value: "VNS2", label: "VNS 2", group: "VNS" },
+  { value: "VNS3", label: "VNS 3", group: "VNS" },
+  { value: "VNS4", label: "VNS 4", group: "VNS" },
+  { value: "VNS5", label: "VNS 5", group: "VNS" },
+  { value: "VNS6", label: "VNS 6", group: "VNS" },
+  { value: "Native", label: "Native", group: "Other" },
 ];
 
 export const ROOM_CATEGORIES: { value: RoomCategory; label: string; color: string }[] = [
@@ -82,4 +90,5 @@ export const LANGUAGE_FLAGS: Record<NonNullable<LanguageType>, string> = {
   Chinese: "/flags/cn.svg",
   English: "/flags/en.svg",
   Japanese: "/flags/jp.svg",
+  Vietnamese: "/flags/vn.svg",
 };

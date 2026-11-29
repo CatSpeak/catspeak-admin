@@ -1006,11 +1006,19 @@ const zh = {
       N3: "N3",
       N4: "N4",
       N5: "N5",
+      VNS1: "VNS 1",
+      VNS2: "VNS 2",
+      VNS3: "VNS 3",
+      VNS4: "VNS 4",
+      VNS5: "VNS 5",
+      VNS6: "VNS 6",
+      Native: "母语者",
     },
     levelGroups: {
       HSK: "HSK 等级",
       CEFR: "CEFR 等级",
       JLPT: "JLPT 等级",
+      VNS: "VNS 等级",
       Other: "其他等级",
     },
     categories: {
@@ -1801,6 +1809,8 @@ const zh = {
     communityChDesc: "1,200名学生",
     communityJaTitle: "日语社区",
     communityJaDesc: "1,120名学生",
+    communityViTitle: "越南语社区",
+    communityViDesc: "现已开放",
     addCommunityBtn: "添加社区",
     communityWarning: "一个脚本可以应用于多个社区。系统会自动链接相应的词典。",
     

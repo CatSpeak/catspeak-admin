@@ -9,6 +9,7 @@ import type {
   CreatePostPayload,
   UpdatePostPayload,
   ThumbnailImage,
+  LanguageCommunity,
 } from "../types";
 import CharCountInput from "./CharCountInput";
 import ThumbnailGrid from "./ThumbnailGrid";
@@ -56,12 +57,12 @@ export default function PostFormView({
       }
       if (initialPost.languageCommunity) {
         setCommunity(
-          initialPost.languageCommunity as "All" | "English" | "Chinese" | "Japanese",
+          initialPost.languageCommunity as LanguageCommunity,
         );
       }
       if (initialPost.topics) {
         const postCommunity =
-          (initialPost.languageCommunity as "All" | "English" | "Chinese" | "Japanese") || "All";
+          (initialPost.languageCommunity as LanguageCommunity) || "All";
         setSelectedTopics(
           initialPost.topics.filter((tp) =>
             isTopicMatchingCommunity(tp.languageCommunity, postCommunity),
@@ -73,7 +74,7 @@ export default function PostFormView({
 
   const [selectedTopics, setSelectedTopics] = useState<Topic[]>(() => {
     const initialCommunity =
-      (initialPost?.languageCommunity as "All" | "English" | "Chinese" | "Japanese") || "All";
+      (initialPost?.languageCommunity as LanguageCommunity) || "All";
     return (initialPost?.topics || []).filter((tp) =>
       isTopicMatchingCommunity(tp.languageCommunity, initialCommunity),
     );
@@ -86,12 +87,12 @@ export default function PostFormView({
 
   const [publishDate, setPublishDate] = useState("");
   const [publishTime, setPublishTime] = useState("");
-  const [community, setCommunity] = useState<"All" | "English" | "Chinese" | "Japanese">(
-    (initialPost?.languageCommunity as "All" | "English" | "Chinese" | "Japanese") || "All",
+  const [community, setCommunity] = useState<LanguageCommunity>(
+    (initialPost?.languageCommunity as LanguageCommunity) || "All",
   );
 
   const handleCommunityChange = (
-    newCommunity: "All" | "English" | "Chinese" | "Japanese",
+    newCommunity: LanguageCommunity,
   ) => {
     setCommunity(newCommunity);
     setSelectedTopics((prev) =>

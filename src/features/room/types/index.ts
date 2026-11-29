@@ -1,7 +1,7 @@
 // ── Room Types — matching real API response ──
 
 export type RoomType = "OneToOne" | "Group";
-export type LanguageType = "Chinese" | "English" | "Japanese" | null;
+export type LanguageType = "Chinese" | "English" | "Japanese" | "Vietnamese" | null;
 export type RequiredLevel =
   | "HSK1"
   | "HSK2"
@@ -22,7 +22,14 @@ export type RequiredLevel =
   | "N2"
   | "N3"
   | "N4"
-  | "N5";
+  | "N5"
+  | "VNS1"
+  | "VNS2"
+  | "VNS3"
+  | "VNS4"
+  | "VNS5"
+  | "VNS6"
+  | "Native";
 export type RoomCategory =
   | "Other"
   | "Knowledge"

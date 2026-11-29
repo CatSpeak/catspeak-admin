@@ -24,12 +24,13 @@ const STATUS_OPTIONS = [
   "FINISHED",
 ] as const;
 
-const LANGUAGE_OPTIONS = ["ENGLISH", "CHINESE", "JAPANESE"] as const;
+const LANGUAGE_OPTIONS = ["ENGLISH", "CHINESE", "JAPANESE", "VIETNAMESE"] as const;
 
 const LANGUAGE_LABEL_KEYS = {
   ENGLISH: "English",
   CHINESE: "Chinese",
   JAPANESE: "Japanese",
+  VIETNAMESE: "Vietnamese",
 } as const;
 
 const ClassesPage: React.FC = () => {

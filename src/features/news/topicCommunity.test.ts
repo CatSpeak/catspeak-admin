@@ -8,6 +8,7 @@ describe("isTopicMatchingCommunity", () => {
       expect(isTopicMatchingCommunity(0, "English")).toBe(true);
       expect(isTopicMatchingCommunity(0, "Chinese")).toBe(true);
       expect(isTopicMatchingCommunity(0, "Japanese")).toBe(true);
+      expect(isTopicMatchingCommunity(0, "Vietnamese")).toBe(true);
     });
 
     it("matches any post community when topic language is 'All' or 'all'", () => {
@@ -48,6 +49,20 @@ describe("isTopicMatchingCommunity", () => {
       expect(isTopicMatchingCommunity(3, "Chinese")).toBe(false);
       expect(isTopicMatchingCommunity(3, "Japanese")).toBe(true);
       expect(isTopicMatchingCommunity("Japanese", "Japanese")).toBe(true);
+    });
+
+    it("handles Vietnamese topics correctly", () => {
+      expect(isTopicMatchingCommunity(4, "All")).toBe(false);
+      expect(isTopicMatchingCommunity(4, "English")).toBe(false);
+      expect(isTopicMatchingCommunity(4, "Chinese")).toBe(false);
+      expect(isTopicMatchingCommunity(4, "Japanese")).toBe(false);
+      expect(isTopicMatchingCommunity(4, "Vietnamese")).toBe(true);
+      expect(isTopicMatchingCommunity("Vietnamese", "Vietnamese")).toBe(true);
+      expect(isTopicMatchingCommunity("vi", "Vietnamese")).toBe(true);
+      expect(isTopicMatchingCommunity("vn", "Vietnamese")).toBe(true);
+      // Vietnamese topics must not leak into other communities
+      expect(isTopicMatchingCommunity(4, "Japanese")).toBe(false);
+      expect(isTopicMatchingCommunity(3, "Vietnamese")).toBe(false);
     });
   });
 });

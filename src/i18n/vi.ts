@@ -1041,11 +1041,19 @@ const vi = {
       N3: "N3",
       N4: "N4",
       N5: "N5",
+      VNS1: "Bậc 1",
+      VNS2: "Bậc 2",
+      VNS3: "Bậc 3",
+      VNS4: "Bậc 4",
+      VNS5: "Bậc 5",
+      VNS6: "Bậc 6",
+      Native: "Người bản xứ",
     },
     levelGroups: {
       HSK: "Cấp độ HSK",
       CEFR: "Cấp độ CEFR",
       JLPT: "Cấp độ JLPT",
+      VNS: "Cấp độ VNS",
       Other: "Cấp độ khác",
     },
     categories: {
@@ -1840,6 +1848,8 @@ const vi = {
     communityChDesc: "1,200 học viên",
     communityJaTitle: "Cộng đồng Tiếng Nhật",
     communityJaDesc: "1,120 học viên",
+    communityViTitle: "Cộng đồng Tiếng Việt",
+    communityViDesc: "Đang mở",
     addCommunityBtn: "Thêm cộng đồng",
     communityWarning: "1 script có thể áp dụng cho nhiều cộng đồng. Hệ thống tự động liên kết từ điển tương ứng.",
     

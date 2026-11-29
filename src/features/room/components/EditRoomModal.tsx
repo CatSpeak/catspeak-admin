@@ -155,6 +155,13 @@ const EditRoomModal: React.FC<EditRoomModalProps> = ({
                   </option>
                 ))}
               </optgroup>
+              <optgroup label={t.room.levelGroups?.VNS || "VNS Levels"}>
+                {REQUIRED_LEVELS.filter((l) => l.group === "VNS").map((l) => (
+                  <option key={l.value} value={l.value}>
+                    {t.room.levels?.[l.value as RequiredLevel] || l.label}
+                  </option>
+                ))}
+              </optgroup>
               <optgroup label={t.room.levelGroups?.Other || "Other Levels"}>
                 {REQUIRED_LEVELS.filter((l) => l.group === "Other").map((l) => (
                   <option key={l.value} value={l.value}>

@@ -5,12 +5,13 @@ export const LanguageCommunityEnum = {
   Eng: 1,
   Chinese: 2,
   Japanese: 3,
+  Vietnamese: 4,
 } as const;
 
 export type LanguageCommunityNumber =
   (typeof LanguageCommunityEnum)[keyof typeof LanguageCommunityEnum];
 
-export type LanguageCommunity = "All" | "English" | "Chinese" | "Japanese";
+export type LanguageCommunity = "All" | "English" | "Chinese" | "Japanese" | "Vietnamese";
 
 export interface Topic {
   topicId: number;
@@ -91,7 +92,7 @@ export interface CreatePostPayload {
   Content: string;
   Privacy: "Public" | "Private";
   Slug?: string;
-  LanguageCommunity: "All" | "English" | "Chinese" | "Japanese";
+  LanguageCommunity: "All" | "English" | "Chinese" | "Japanese" | "Vietnamese";
   Files?: File[];
   TopicIds?: number[];
   topicIds?: number[];
@@ -103,7 +104,7 @@ export interface UpdatePostPayload {
   Content: string;
   Privacy: "Public" | "Private";
   Slug?: string;
-  LanguageCommunity?: "All" | "English" | "Chinese" | "Japanese";
+  LanguageCommunity?: "All" | "English" | "Chinese" | "Japanese" | "Vietnamese";
   NewFiles?: File[];
   Files?: File[];
   RemovedMediaIds?: number[];

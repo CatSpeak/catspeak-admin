@@ -41,7 +41,13 @@ export const MOCK_EDIT_HISTORY: EditHistoryEntry[] = [
   },
 ];
 
-export const COMMUNITIES = ["All", "English", "Chinese", "Japanese"] as const;
+export const COMMUNITIES = [
+  "All",
+  "English",
+  "Chinese",
+  "Japanese",
+  "Vietnamese",
+] as const;
 
 export const COMMUNITY_TO_LANGUAGE_NUMBER: Record<
   LanguageCommunity,
@@ -51,6 +57,7 @@ export const COMMUNITY_TO_LANGUAGE_NUMBER: Record<
   English: 1,
   Chinese: 2,
   Japanese: 3,
+  Vietnamese: 4,
 };
 
 /**
@@ -96,6 +103,14 @@ export const isTopicMatchingCommunity = (
       (topicLower === "eng" || topicLower === "english")
     ) {
       return true;
+    }
+    if (postCommunity === "Vietnamese") {
+      return (
+        topicLower === "vi" ||
+        topicLower === "vn" ||
+        topicLower === "vietnam" ||
+        topicLower === "vietnamese"
+      );
     }
   }
 

@@ -1,12 +1,12 @@
 import { axiosClient, getResponseData } from "../../../lib/axios";
 import type { AxiosProgressEvent } from "axios";
-import type { ReelResponseDto, ReelPrivacy } from "../types";
+import type { ReelResponseDto, ReelPrivacy, ReelLanguageCommunity } from "../types";
 
 export interface UploadReelApiPayload {
   Title: string;
   Description: string;
   Privacy: ReelPrivacy;
-  LanguageCommunity: "All" | "English" | "Chinese" | "Japanese";
+  LanguageCommunity: ReelLanguageCommunity;
   VideoFile: File;
   CoverFile?: File | null;
   Tags?: string[];

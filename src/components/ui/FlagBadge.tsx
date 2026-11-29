@@ -91,6 +91,8 @@ export const FlagBadge: React.FC<FlagBadgeProps> = ({
       colorClass = "bg-red-50 text-red-600";
     } else if (normalized === "japanese" || normalized === "ja") {
       colorClass = "bg-orange-50 text-orange-600";
+    } else if (normalized === "vietnamese" || normalized === "vi" || normalized === "vn") {
+      colorClass = "bg-emerald-50 text-emerald-700";
     }
     containerClass = `${containerClass} ${colorClass} px-3 py-1.5 rounded-full text-xs font-medium gap-2`;
     finalImgClass = `w-5 h-3.5 ${finalImgClass}`;

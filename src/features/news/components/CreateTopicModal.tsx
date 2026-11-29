@@ -118,6 +118,7 @@ export default function CreateTopicModal({
     { label: t.room?.languages?.English || "Tiếng Anh", value: 1 },
     { label: t.room?.languages?.Chinese || "Tiếng Trung", value: 2 },
     { label: t.room?.languages?.Japanese || "Tiếng Nhật", value: 3 },
+    { label: t.room?.languages?.Vietnamese || "Tiếng Việt", value: 4 },
   ];
 
   return (
