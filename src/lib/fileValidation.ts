@@ -100,6 +100,14 @@ export function isSafeHttpUrl(url?: string | null): boolean {
 export function isSafeHttpUrlOrRelative(url?: string | null): boolean {
   if (!url || typeof url !== "string") return false;
   const trimmed = url.trim();
+  if (!trimmed) return false;
+  // Browsers treat backslashes as slashes for special schemes, so `/\evil.com`
+  // is protocol-relative even though it starts with a single `/`.
+  if (trimmed.includes("\\")) return false;
+  for (let index = 0; index < trimmed.length; index += 1) {
+    const code = trimmed.charCodeAt(index);
+    if (code <= 0x1f || code === 0x7f) return false;
+  }
   if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return true;
   return isSafeHttpUrl(trimmed);
 }

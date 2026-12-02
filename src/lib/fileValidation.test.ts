@@ -17,6 +17,7 @@ describe("isSafeHttpUrlOrRelative (CS-21)", () => {
       false,
     );
     expect(isSafeHttpUrlOrRelative("//evil.example/a.png")).toBe(false);
+    expect(isSafeHttpUrlOrRelative("/\\evil.example/a.png")).toBe(false);
     expect(isSafeHttpUrlOrRelative("")).toBe(false);
     expect(isSafeHttpUrlOrRelative(null)).toBe(false);
   });
