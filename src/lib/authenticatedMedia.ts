@@ -18,6 +18,12 @@ export function isProtectedMediaUrl(rawUrl?: string | null): boolean {
   if (!trimmed || trimmed.startsWith("blob:") || trimmed.startsWith("data:")) {
     return false;
   }
+  // NUL bytes and other ASCII control characters can smuggle past path
+  // prefix checks, so reject them before matching.
+  for (let index = 0; index < trimmed.length; index += 1) {
+    const code = trimmed.charCodeAt(index);
+    if (code <= 0x1f || code === 0x7f) return false;
+  }
   // A backslash is treated as a slash by browsers (`/\evil.com` is
   // protocol-relative), so it can never be a trustworthy media path.
   if (trimmed.startsWith("//") || trimmed.includes("\\")) return false;
@@ -25,7 +31,7 @@ export function isProtectedMediaUrl(rawUrl?: string | null): boolean {
     return PROTECTED_PATH_PREFIXES.some((prefix) => trimmed.startsWith(prefix)) ||
       trimmed.startsWith("/api/");
   }
-  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+  if (/^https?:\/\//i.test(trimmed)) {
     // CS-15: only first-party API origins may receive the Admin bearer token.
     if (!isTrustedApiRequestUrl(trimmed)) return false;
     try {
@@ -71,8 +77,9 @@ export async function openAuthenticatedMediaInNewTab(rawUrl: string): Promise<vo
   if (!isProtectedMediaUrl(rawUrl)) {
     // CS-21: never pass an unvalidated value to window.open. Only http(s) or
     // same-origin absolute paths are allowed; javascript:/data: are dropped.
-    if (isSafeHttpUrlOrRelative(rawUrl)) {
-      window.open(rawUrl, "_blank", "noopener,noreferrer");
+    const trimmed = rawUrl.trim();
+    if (isSafeHttpUrlOrRelative(trimmed)) {
+      window.open(trimmed, "_blank", "noopener,noreferrer");
     }
     return;
   }

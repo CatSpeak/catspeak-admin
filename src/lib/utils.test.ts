@@ -82,6 +82,16 @@ describe("admin utils timezone & security helpers", () => {
     ).toBe(false);
   });
 
+  it("rejects ASCII control characters and accepts uppercase HTTPS (M1)", () => {
+    expect(isProtectedMediaUrl("/api/admin/bug-reports/1\u0000")).toBe(false);
+    expect(isProtectedMediaUrl("/api/admin/bug-reports/1\t/2")).toBe(false);
+    expect(
+      isProtectedMediaUrl(
+        "HTTPS://admin-api.catspeak.com.vn/api/admin/bug-reports/1",
+      ),
+    ).toBe(true);
+  });
+
   it("only opens sanitized URLs in a new tab (M1)", () => {
     const open = vi.fn();
     vi.stubGlobal("window", { open });
