@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Eye, EyeOff, ExternalLink, ImageOff, Lock, ShieldAlert } from "lucide-react"
 import Button from "../../../components/ui/Button"
 import { getApiErrorMessage } from "../../../lib/axios"
+import { isSafeHttpUrl } from "../../../lib/fileValidation"
 import { useToastStore } from "../../../stores/toastStore"
 import { revealModerationLog } from "../api/contentModeration"
 import { useModerationLabels } from "../hooks/useModerationLabels"
@@ -29,6 +30,7 @@ function MediaPreview({ detail }: { detail: ModerationLogDetail }) {
   const L = useModerationLabels()
   const m = L.m
   const url = detail.mediaUrl
+  const safeUrl = isSafeHttpUrl(url) ? url : null
   const showCover = detail.contentKind === "video" && detail.coverUrl
 
   return (
@@ -55,8 +57,8 @@ function MediaPreview({ detail }: { detail: ModerationLogDetail }) {
             {m.fileName}: <span className="font-medium text-gray-700 break-all">{detail.originalText}</span>
           </span>
         )}
-        {url && (
-          <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-primary hover:underline">
+        {safeUrl && (
+          <a href={safeUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-primary hover:underline">
             {m.openInNewTab}
             <ExternalLink className="w-3.5 h-3.5" />
           </a>

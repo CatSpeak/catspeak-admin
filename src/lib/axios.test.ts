@@ -300,15 +300,15 @@ describe("CS-15 bearer origin guard", () => {
     expect(
       isTrustedApiRequestUrl("https://admin-api.catspeak.com.vn/Admin/users"),
     ).toBe(true);
-    expect(
-      isTrustedApiRequestUrl("https://admin-staging-api.catspeak.com.vn/Admin"),
-    ).toBe(true);
   });
 
-  it("rejects protocol-relative and foreign absolute URLs", () => {
+  it("rejects protocol-relative, staging and foreign absolute URLs", () => {
     expect(isTrustedApiRequestUrl("//evil.example/steal")).toBe(false);
     expect(isTrustedApiRequestUrl("https://evil.example/steal")).toBe(false);
     expect(isTrustedApiRequestUrl("javascript:alert(1)")).toBe(false);
+    expect(
+      isTrustedApiRequestUrl("https://admin-staging-api.catspeak.com.vn/Admin"),
+    ).toBe(false);
   });
 
   it("rejects a caller-supplied foreign baseURL (R6-6)", () => {

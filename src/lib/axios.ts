@@ -8,10 +8,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "/api";
 // CS-15: the Admin JWT must only ever be sent to first-party API origins.
 // This allowlist is combined with the origin of the configured API base URL
 // and the current window origin at check time.
-const ADMIN_API_ORIGINS = [
-  "https://admin-api.catspeak.com.vn",
-  "https://admin-staging-api.catspeak.com.vn",
-];
+const ADMIN_API_ORIGINS = ["https://admin-api.catspeak.com.vn"];
 
 function isLocalHostname(hostname: string): boolean {
   return (

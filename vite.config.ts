@@ -65,13 +65,4 @@ export default defineConfig(({ mode }) => ({
   esbuild: {
     drop: mode === "production" ? ["console", "debugger"] : [],
   },
-  server: {
-    proxy: {
-      "/api": {
-        target: "https://admin-staging-api.catspeak.com.vn",
-        changeOrigin: true,
-        secure: true,
-      },
-    },
-  },
 }));
