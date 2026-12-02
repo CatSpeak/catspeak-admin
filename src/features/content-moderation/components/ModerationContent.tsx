@@ -2,7 +2,7 @@ import { useState } from "react"
 import { Eye, EyeOff, ExternalLink, ImageOff, Lock, ShieldAlert } from "lucide-react"
 import Button from "../../../components/ui/Button"
 import { getApiErrorMessage } from "../../../lib/axios"
-import { isSafeHttpUrl } from "../../../lib/fileValidation"
+import { isSafeHttpUrlOrRelative } from "../../../lib/fileValidation"
 import { useToastStore } from "../../../stores/toastStore"
 import { revealModerationLog } from "../api/contentModeration"
 import { useModerationLabels } from "../hooks/useModerationLabels"
@@ -30,7 +30,7 @@ function MediaPreview({ detail }: { detail: ModerationLogDetail }) {
   const L = useModerationLabels()
   const m = L.m
   const url = detail.mediaUrl
-  const safeUrl = isSafeHttpUrl(url) ? url : null
+  const safeUrl = isSafeHttpUrlOrRelative(url) ? url : null
   const showCover = detail.contentKind === "video" && detail.coverUrl
 
   return (

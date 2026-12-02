@@ -91,3 +91,15 @@ export function isSafeHttpUrl(url?: string | null): boolean {
     return false;
   }
 }
+
+/**
+ * Same safety check, but also accepts same-origin absolute paths such as the
+ * authenticated media gateway (`/api/instructor-profile/media/...`). Protocol-
+ * relative URLs (`//host`) remain rejected.
+ */
+export function isSafeHttpUrlOrRelative(url?: string | null): boolean {
+  if (!url || typeof url !== "string") return false;
+  const trimmed = url.trim();
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return true;
+  return isSafeHttpUrl(trimmed);
+}

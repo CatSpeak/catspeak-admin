@@ -15,7 +15,7 @@ import {
 import Badge, { type BadgeType } from "../../../components/ui/Badge";
 import Button from "../../../components/ui/Button";
 import { formatDateTime } from "../../../lib/utils";
-import { isSafeHttpUrl } from "../../../lib/fileValidation";
+import { isSafeHttpUrlOrRelative } from "../../../lib/fileValidation";
 import {
   dismissTeacherReport,
   getTeacherReportDetail,
@@ -391,7 +391,7 @@ export default function TeacherReportDetailModal({
                       <label className="text-xs font-bold text-gray-600">
                         Video giới thiệu:
                       </label>
-                      {report.introVideoUrl && isSafeHttpUrl(report.introVideoUrl) && (
+                      {report.introVideoUrl && isSafeHttpUrlOrRelative(report.introVideoUrl) && (
                         <a
                           href={report.introVideoUrl}
                           target="_blank"
@@ -402,7 +402,7 @@ export default function TeacherReportDetailModal({
                         </a>
                       )}
                     </div>
-                    {report.introVideoUrl && isSafeHttpUrl(report.introVideoUrl) ? (
+                    {report.introVideoUrl && isSafeHttpUrlOrRelative(report.introVideoUrl) ? (
                       <div className="rounded-xl overflow-hidden border border-gray-200 bg-black">
                         <video
                           src={report.introVideoUrl}
