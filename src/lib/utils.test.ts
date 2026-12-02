@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ensureUtcSuffix, formatDateTime, getLocalIsoDateString } from "./utils";
 import { validateImportListFile, validateRasterImageFile } from "./fileValidation";
-import { isProtectedMediaUrl } from "./authenticatedMedia";
+import {
+  isProtectedMediaUrl,
+  openAuthenticatedMediaInNewTab,
+} from "./authenticatedMedia";
 
 describe("admin utils timezone & security helpers", () => {
   it("appends Z only to ISO timestamps missing explicit offset", () => {
@@ -68,5 +71,34 @@ describe("admin utils timezone & security helpers", () => {
     expect(
       isProtectedMediaUrl("//evil.example/api/payments/reports/1/proof"),
     ).toBe(false);
+  });
+
+  it("rejects backslash-smuggled media URLs (M1)", () => {
+    expect(
+      isProtectedMediaUrl("/\\evil.example/api/admin/bug-reports/1"),
+    ).toBe(false);
+    expect(
+      isProtectedMediaUrl("/api/admin/bug-reports/1\\..\\2"),
+    ).toBe(false);
+  });
+
+  it("only opens sanitized URLs in a new tab (M1)", () => {
+    const open = vi.fn();
+    vi.stubGlobal("window", { open });
+
+    void openAuthenticatedMediaInNewTab("javascript:alert(1)");
+    void openAuthenticatedMediaInNewTab("/\\evil.example/x");
+    expect(open).not.toHaveBeenCalled();
+
+    void openAuthenticatedMediaInNewTab(
+      "https://admin-api.catspeak.com.vn/public.png",
+    );
+    expect(open).toHaveBeenCalledWith(
+      "https://admin-api.catspeak.com.vn/public.png",
+      "_blank",
+      "noopener,noreferrer",
+    );
+
+    vi.unstubAllGlobals();
   });
 });

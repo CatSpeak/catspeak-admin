@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { axiosClient, isTrustedApiRequestUrl } from "./axios";
+import { isSafeHttpUrlOrRelative } from "./fileValidation";
 
 const PROTECTED_PATH_PREFIXES = [
   "/api/admin/bug-reports/",
@@ -17,7 +18,9 @@ export function isProtectedMediaUrl(rawUrl?: string | null): boolean {
   if (!trimmed || trimmed.startsWith("blob:") || trimmed.startsWith("data:")) {
     return false;
   }
-  if (trimmed.startsWith("//")) return false;
+  // A backslash is treated as a slash by browsers (`/\evil.com` is
+  // protocol-relative), so it can never be a trustworthy media path.
+  if (trimmed.startsWith("//") || trimmed.includes("\\")) return false;
   if (trimmed.startsWith("/")) {
     return PROTECTED_PATH_PREFIXES.some((prefix) => trimmed.startsWith(prefix)) ||
       trimmed.startsWith("/api/");
@@ -66,7 +69,11 @@ export async function fetchAuthenticatedMediaBlob(
 export async function openAuthenticatedMediaInNewTab(rawUrl: string): Promise<void> {
   if (!rawUrl) return;
   if (!isProtectedMediaUrl(rawUrl)) {
-    window.open(rawUrl, "_blank", "noopener,noreferrer");
+    // CS-21: never pass an unvalidated value to window.open. Only http(s) or
+    // same-origin absolute paths are allowed; javascript:/data: are dropped.
+    if (isSafeHttpUrlOrRelative(rawUrl)) {
+      window.open(rawUrl, "_blank", "noopener,noreferrer");
+    }
     return;
   }
   const blob = await fetchAuthenticatedMediaBlob(rawUrl);
