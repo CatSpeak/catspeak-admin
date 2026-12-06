@@ -5,6 +5,7 @@ import type {
   TuitionFeeConfig,
   UpdateTuitionFeeConfigRequest,
 } from "../types";
+import { toBackendCommissionPercent } from "../utils/commissionPercent";
 
 export const getCommissionTiers = async (): Promise<CommissionTierItem[]> => {
   return getResponseData(
@@ -21,9 +22,9 @@ export const updateCommissionTiers = async (
       minSlot: Number(t.minSlot),
       maxSlot: t.maxSlot !== null && t.maxSlot !== undefined ? Number(t.maxSlot) : null,
       openingFee: Number(t.openingFee),
-      // Đảm bảo lưu decimal 0.0 - 1.0 vào backend
-      commissionPercent:
-        t.commissionPercent > 1.0 ? t.commissionPercent / 100 : t.commissionPercent,
+      // The UI always edits human percentages (0.5, 1, 10, 100). Convert every
+      // value to the backend decimal fraction (0.005, 0.01, 0.1, 1).
+      commissionPercent: toBackendCommissionPercent(Number(t.commissionPercent)),
     })),
   };
 

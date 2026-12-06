@@ -12,24 +12,44 @@ import { generateVoucherCode } from "../api/generateVoucherCode"
 import { createVoucher } from "../api/createVoucher"
 import { updateVoucher } from "../api/updateVoucher"
 import { getVoucherDetail } from "../api/getVoucherDetail"
+import { getVoucherInstructors } from "../api/getVoucherInstructors"
 import { getCourses, getClasses } from "../../classes/api/classApi"
 import type { AdminCourse, AdminClass } from "../../classes/types"
 import type {
   CreateVoucherRequest,
   VoucherDetailDto,
+  VoucherInstructorOptionDto,
   VoucherListItem,
+  VoucherScopeType,
 } from "../types"
 import { useLanguage } from "../../../stores/languageStore"
 import { getApiErrorMessage } from "../../../lib/axios"
-import { getLocalIsoDateString } from "../../../lib/utils"
+import {
+  formatDateToUtcEndOfDay,
+  formatDateToUtcStartOfDay,
+  getLocalIsoDateString,
+} from "../../../lib/utils"
+import { normalizeVoucherScopeType, scopeTypeToEnum } from "../utils/filters"
+import { useDebouncedValue } from "../hooks/useDebouncedValue"
 import { useSubmitLock } from "../../../lib/useSubmitLock"
 import {
   GeneralInfoSection,
   DiscountConfigSection,
   ConditionsSection,
+  ManageInternalCoursesModal,
   ValidityPeriodSection,
   UsageLimitsSection,
 } from "../components/create"
+
+type IdNameItem = { id: number; name: string }
+
+const toIdNameMap = (items?: IdNameItem[] | null): Record<number, string> => {
+  const map: Record<number, string> = {}
+  for (const item of items ?? []) {
+    map[item.id] = item.name
+  }
+  return map
+}
 
 export default function VoucherCreatePage() {
   const navigate = useNavigate()
@@ -125,21 +145,9 @@ export default function VoucherCreatePage() {
   )
 
   // Application Conditions
-  const [scopeType, setScopeType] = useState<
-    "All" | "SpecificCourses" | "SpecificClasses"
-  >(() => {
-    if (
-      stateVoucher?.scopeType === "SpecificCourses" ||
-      Number(stateVoucher?.scopeType) === 2
-    )
-      return "SpecificCourses"
-    if (
-      stateVoucher?.scopeType === "SpecificClasses" ||
-      Number(stateVoucher?.scopeType) === 3
-    )
-      return "SpecificClasses"
-    return "All"
-  })
+  const [scopeType, setScopeType] = useState<VoucherScopeType>(() =>
+    normalizeVoucherScopeType(stateVoucher?.scopeType),
+  )
   const [courseIds, setCourseIds] = useState<number[]>(() => {
     if (stateVoucher?.courses && Array.isArray(stateVoucher.courses)) {
       return stateVoucher.courses.map((c) => c.id)
@@ -158,6 +166,20 @@ export default function VoucherCreatePage() {
     }
     return []
   })
+  const [instructorIds, setInstructorIds] = useState<number[]>(() =>
+    stateVoucher?.instructors && Array.isArray(stateVoucher.instructors)
+      ? stateVoucher.instructors.map((ins) => ins.id)
+      : [],
+  )
+  const [selectedCourseNames, setSelectedCourseNames] = useState<
+    Record<number, string>
+  >(() => toIdNameMap(stateVoucher?.courses))
+  const [selectedClassNames, setSelectedClassNames] = useState<
+    Record<number, string>
+  >(() => toIdNameMap(stateVoucher?.classes))
+  const [selectedInstructorNames, setSelectedInstructorNames] = useState<
+    Record<number, string>
+  >(() => toIdNameMap(stateVoucher?.instructors))
   const [isOnlyNewUser, setIsOnlyNewUser] = useState<boolean>(() =>
     stateVoucher?.isOnlyNewUser !== undefined
       ? Boolean(stateVoucher.isOnlyNewUser)
@@ -231,11 +253,32 @@ export default function VoucherCreatePage() {
   //     : "",
   // )
 
-  // Data fetching states for courses/classes
+  // Data fetching states for scope option pickers (debounced server-side search)
   const [coursesList, setCoursesList] = useState<AdminCourse[]>([])
   const [classesList, setClassesList] = useState<AdminClass[]>([])
-  const [loadingItems, setLoadingItems] = useState<boolean>(false)
-  const [itemSearch, setItemSearch] = useState<string>("")
+  const [instructorsList, setInstructorsList] = useState<
+    VoucherInstructorOptionDto[]
+  >([])
+  const [internalCourses, setInternalCourses] = useState<AdminCourse[]>([])
+  const [internalCoursesCount, setInternalCoursesCount] = useState<number>(
+    () =>
+      typeof stateVoucher?.internalCoursesCount === "number"
+        ? stateVoucher.internalCoursesCount
+        : 0,
+  )
+  const [courseSearch, setCourseSearch] = useState<string>("")
+  const [classSearch, setClassSearch] = useState<string>("")
+  const [instructorSearch, setInstructorSearch] = useState<string>("")
+  const [loadingCourses, setLoadingCourses] = useState<boolean>(false)
+  const [loadingClasses, setLoadingClasses] = useState<boolean>(false)
+  const [loadingInstructors, setLoadingInstructors] = useState<boolean>(false)
+  const [loadingInternalCourses, setLoadingInternalCourses] =
+    useState<boolean>(false)
+  const [showManageInternalCourses, setShowManageInternalCourses] =
+    useState<boolean>(false)
+  const debouncedCourseSearch = useDebouncedValue(courseSearch)
+  const debouncedClassSearch = useDebouncedValue(classSearch)
+  const debouncedInstructorSearch = useDebouncedValue(instructorSearch)
 
   // UI / Async action states
   const [isGeneratingCode, setIsGeneratingCode] = useState<boolean>(false)
@@ -264,8 +307,8 @@ export default function VoucherCreatePage() {
     const num = Number(discountValue)
     if (isNaN(num)) return "Vui lòng nhập giá trị giảm hợp lệ."
     if (discountType === "Percentage") {
-      if (num < 0 || num > 100) {
-        return "Giá trị giảm (phần trăm) phải từ 0 đến 100."
+      if (num < 1 || num > 100) {
+        return "Giá trị giảm (phần trăm) phải từ 1 đến 100."
       }
     } else {
       if (num <= 0) {
@@ -319,27 +362,29 @@ export default function VoucherCreatePage() {
         setMinLearners(Number(v.minLearners))
       }
 
-      if (v.scopeType === "SpecificCourses" || Number(v.scopeType) === 2) {
-        setScopeType("SpecificCourses")
-      } else if (
-        v.scopeType === "SpecificClasses" ||
-        Number(v.scopeType) === 3
-      ) {
-        setScopeType("SpecificClasses")
-      } else {
-        setScopeType("All")
-      }
+      setScopeType(normalizeVoucherScopeType(v.scopeType))
 
       if (v.courses && Array.isArray(v.courses)) {
         setCourseIds(v.courses.map((c) => c.id))
+        setSelectedCourseNames(toIdNameMap(v.courses))
       } else if (v.courseIds && Array.isArray(v.courseIds)) {
         setCourseIds(v.courseIds)
       }
 
       if (v.classes && Array.isArray(v.classes)) {
         setClassIds(v.classes.map((cl) => cl.id))
+        setSelectedClassNames(toIdNameMap(v.classes))
       } else if (v.classIds && Array.isArray(v.classIds)) {
         setClassIds(v.classIds)
+      }
+
+      if (v.instructors && Array.isArray(v.instructors)) {
+        setInstructorIds(v.instructors.map((ins) => ins.id))
+        setSelectedInstructorNames(toIdNameMap(v.instructors))
+      }
+
+      if (typeof v.internalCoursesCount === "number") {
+        setInternalCoursesCount(v.internalCoursesCount)
       }
 
       if (v.isOnlyNewUser !== undefined) {
@@ -435,72 +480,126 @@ export default function VoucherCreatePage() {
     }
   }
 
-  // Fetch Courses when scopeType === "SpecificCourses"
+  // Server-side debounced search for SpecificCourses (no 100-item hard cap)
   useEffect(() => {
-    if (scopeType === "SpecificCourses" && coursesList.length === 0) {
-      const fetchCoursesList = async () => {
-        try {
-          setLoadingItems(true)
-          const res = await getCourses("", 1, 100)
-          setCoursesList(res?.data || [])
-        } catch (err) {
-          console.error("Failed to fetch courses:", err)
-        } finally {
-          setLoadingItems(false)
-        }
-      }
-      fetchCoursesList()
+    if (scopeType !== "SpecificCourses") return
+    let active = true
+    setLoadingCourses(true)
+    getCourses(debouncedCourseSearch, 1, 50)
+      .then((res) => {
+        if (!active) return
+        const items = Array.isArray(res?.data) ? res.data : []
+        setCoursesList(items)
+        setSelectedCourseNames((prev) => {
+          const next = { ...prev }
+          for (const course of items) next[course.id] = course.name
+          return next
+        })
+      })
+      .catch((err) => {
+        console.error("Failed to fetch courses:", err)
+        if (active) setCoursesList([])
+      })
+      .finally(() => {
+        if (active) setLoadingCourses(false)
+      })
+    return () => {
+      active = false
     }
-  }, [scopeType, coursesList.length])
+  }, [scopeType, debouncedCourseSearch])
 
-  // Fetch Classes when scopeType === "SpecificClasses"
+  // Server-side debounced search for SpecificClasses
   useEffect(() => {
-    if (scopeType === "SpecificClasses" && classesList.length === 0) {
-      const fetchClassesList = async () => {
-        try {
-          setLoadingItems(true)
-          const res = await getClasses(1, 100)
-          setClassesList(res?.data || [])
-        } catch (err) {
-          console.error("Failed to fetch classes:", err)
-        } finally {
-          setLoadingItems(false)
-        }
-      }
-      fetchClassesList()
+    if (scopeType !== "SpecificClasses") return
+    let active = true
+    setLoadingClasses(true)
+    getClasses(1, 50, { search: debouncedClassSearch })
+      .then((res) => {
+        if (!active) return
+        const items = Array.isArray(res?.data) ? res.data : []
+        setClassesList(items)
+        setSelectedClassNames((prev) => {
+          const next = { ...prev }
+          for (const item of items) next[item.id] = item.name
+          return next
+        })
+      })
+      .catch((err) => {
+        console.error("Failed to fetch classes:", err)
+        if (active) setClassesList([])
+      })
+      .finally(() => {
+        if (active) setLoadingClasses(false)
+      })
+    return () => {
+      active = false
     }
-  }, [scopeType, classesList.length])
+  }, [scopeType, debouncedClassSearch])
 
-  // Filtered Courses list for search
-  const filteredCourses = useMemo(() => {
-    if (!itemSearch.trim()) return coursesList
-    const s = itemSearch.toLowerCase()
-    return coursesList.filter(
-      (c) =>
-        c.name.toLowerCase().includes(s) ||
-        String(c.id).includes(s) ||
-        (c.language && c.language.toLowerCase().includes(s)),
-    )
-  }, [coursesList, itemSearch])
+  // Debounced server-side search for approved instructors
+  useEffect(() => {
+    if (scopeType !== "SpecificInstructors") return
+    let active = true
+    setLoadingInstructors(true)
+    getVoucherInstructors(debouncedInstructorSearch, 1, 30)
+      .then((res) => {
+        if (!active) return
+        const items = Array.isArray(res?.items) ? res.items : []
+        setInstructorsList(items)
+        setSelectedInstructorNames((prev) => {
+          const next = { ...prev }
+          for (const instructor of items) next[instructor.id] = instructor.fullName
+          return next
+        })
+      })
+      .catch((err) => {
+        console.error("Failed to fetch instructors:", err)
+        if (active) setInstructorsList([])
+      })
+      .finally(() => {
+        if (active) setLoadingInstructors(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [scopeType, debouncedInstructorSearch])
 
-  // Filtered Classes list for search
-  const filteredClasses = useMemo(() => {
-    if (!itemSearch.trim()) return classesList
-    const s = itemSearch.toLowerCase()
-    return classesList.filter(
-      (cl) =>
-        cl.name.toLowerCase().includes(s) ||
-        String(cl.id).includes(s) ||
-        (cl.courseName && cl.courseName.toLowerCase().includes(s)) ||
-        (cl.teacherName && cl.teacherName.toLowerCase().includes(s)),
-    )
-  }, [classesList, itemSearch])
+  const loadInternalCourses = useCallback(async () => {
+    setLoadingInternalCourses(true)
+    try {
+      const res = await getCourses("", 1, 50, { onlyInternal: true })
+      const items = Array.isArray(res?.data) ? res.data : []
+      setInternalCourses(items)
+      const total =
+        typeof res?.additionalData?.totalCount === "number"
+          ? res.additionalData.totalCount
+          : typeof res?.total_records === "number"
+            ? res.total_records
+            : items.length
+      setInternalCoursesCount(total)
+    } catch (err) {
+      console.error("Failed to fetch internal courses:", err)
+      setInternalCourses([])
+    } finally {
+      setLoadingInternalCourses(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (scopeType === "InternalCourses") {
+      void loadInternalCourses()
+    }
+  }, [scopeType, loadInternalCourses])
 
   // Toggle course selection
   const toggleCourse = (id: number) => {
     setCourseIds((prev) =>
       prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id],
     )
+    const match = coursesList.find((course) => course.id === id)
+    if (match) {
+      setSelectedCourseNames((prev) => ({ ...prev, [id]: match.name }))
+    }
   }
 
   // Toggle class selection
@@ -508,7 +607,29 @@ export default function VoucherCreatePage() {
     setClassIds((prev) =>
       prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id],
     )
+    const match = classesList.find((item) => item.id === id)
+    if (match) {
+      setSelectedClassNames((prev) => ({ ...prev, [id]: match.name }))
+    }
   }
+
+  // Toggle instructor selection
+  const toggleInstructor = (id: number) => {
+    setInstructorIds((prev) =>
+      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id],
+    )
+    const match = instructorsList.find((item) => item.id === id)
+    if (match) {
+      setSelectedInstructorNames((prev) => ({
+        ...prev,
+        [id]: match.fullName,
+      }))
+    }
+  }
+
+  const clearCourses = () => setCourseIds([])
+  const clearClasses = () => setClassIds([])
+  const clearInstructors = () => setInstructorIds([])
 
   // Form submission (Save as Draft or Create)
   const handleSubmit = useCallback(
@@ -545,10 +666,10 @@ export default function VoucherCreatePage() {
       }
 
       if (discountType === "Percentage") {
-        if (numDiscountValue < 0 || numDiscountValue > 100) {
+        if (numDiscountValue < 1 || numDiscountValue > 100) {
           setFormError(
             t.vouchers.create.percentageLimitError ||
-              "Giá trị giảm (nếu loại giảm là Phần trăm) phải từ 0 đến 100.",
+              "Giá trị giảm (phần trăm) phải từ 1% đến 100%.",
           )
           return
         }
@@ -598,6 +719,14 @@ export default function VoucherCreatePage() {
         setFormError(
           t.vouchers.create.selectClassRequiredError ||
             "Vui lòng chọn ít nhất 1 lớp học.",
+        )
+        return
+      }
+
+      if (scopeType === "SpecificInstructors" && instructorIds.length === 0) {
+        setFormError(
+          t.vouchers.create.selectInstructorRequiredError ||
+            "Vui lòng chọn ít nhất 1 giáo viên.",
         )
         return
       }
@@ -665,22 +794,25 @@ export default function VoucherCreatePage() {
         maxDiscountAmount: parsedMaxDiscount,
         minOrderAmount: parsedMinOrder,
         minLearners: parsedMinLearners,
-        validFrom: new Date(`${validFrom}T00:00:00Z`).toISOString(),
+        validFrom:
+          formatDateToUtcStartOfDay(validFrom) ??
+          new Date(`${validFrom}T00:00:00.000Z`).toISOString(),
         validTo:
           !isNeverExpired && validTo
-            ? new Date(`${validTo}T23:59:59Z`).toISOString()
+            ? formatDateToUtcEndOfDay(validTo) ??
+              new Date(`${validTo}T23:59:59.999Z`).toISOString()
             : null,
         isNeverExpired,
         sponsorType: sponsorType === "CatSpeak" ? 1 : 2,
-        scopeType:
-          scopeType === "All" ? 1 : scopeType === "SpecificCourses" ? 2 : 3,
+        scopeType: scopeTypeToEnum(scopeType),
         isOnlyNewUser,
         isNotCombineOther,
         isUnlimitedUsage,
         totalUsageLimit: parsedTotalUsage,
         perUserLimit: parsedPerUserLimit,
         dailyLimit: parsedDailyLimit,
-        instructorIds: [],
+        instructorIds:
+          scopeType === "SpecificInstructors" ? instructorIds : [],
         courseIds: scopeType === "SpecificCourses" ? courseIds : [],
         classIds: scopeType === "SpecificClasses" ? classIds : [],
       }
@@ -754,6 +886,7 @@ export default function VoucherCreatePage() {
       scopeType,
       courseIds,
       classIds,
+      instructorIds,
       isOnlyNewUser,
       isNotCombineOther,
       isUnlimitedUsage,
@@ -865,22 +998,39 @@ export default function VoucherCreatePage() {
             scopeType={scopeType}
             setScopeType={setScopeType}
             courseIds={courseIds}
-            setCourseIds={setCourseIds}
             toggleCourse={toggleCourse}
+            clearCourses={clearCourses}
+            courses={coursesList}
+            courseSearch={courseSearch}
+            setCourseSearch={setCourseSearch}
+            loadingCourses={loadingCourses}
+            selectedCourseNames={selectedCourseNames}
             classIds={classIds}
-            setClassIds={setClassIds}
             toggleClass={toggleClass}
+            clearClasses={clearClasses}
+            classes={classesList}
+            classSearch={classSearch}
+            setClassSearch={setClassSearch}
+            loadingClasses={loadingClasses}
+            selectedClassNames={selectedClassNames}
+            instructorIds={instructorIds}
+            toggleInstructor={toggleInstructor}
+            clearInstructors={clearInstructors}
+            instructors={instructorsList}
+            instructorSearch={instructorSearch}
+            setInstructorSearch={setInstructorSearch}
+            loadingInstructors={loadingInstructors}
+            selectedInstructorNames={selectedInstructorNames}
+            internalCourses={internalCourses}
+            internalCoursesCount={internalCoursesCount}
+            loadingInternalCourses={loadingInternalCourses}
+            onManageInternalCourses={() => setShowManageInternalCourses(true)}
             isOnlyNewUser={isOnlyNewUser}
             setIsOnlyNewUser={setIsOnlyNewUser}
             isNotCombineOther={isNotCombineOther}
             setIsNotCombineOther={setIsNotCombineOther}
             minLearners={minLearners}
             setMinLearners={setMinLearners}
-            itemSearch={itemSearch}
-            setItemSearch={setItemSearch}
-            loadingItems={loadingItems}
-            filteredCourses={filteredCourses}
-            filteredClasses={filteredClasses}
           />
         </div>
 
@@ -913,6 +1063,16 @@ export default function VoucherCreatePage() {
           />
         </div>
       </div>
+
+      {/* ── Modal: Quản lý khóa học nội bộ ── */}
+      <ManageInternalCoursesModal
+        isOpen={showManageInternalCourses}
+        onClose={() => setShowManageInternalCourses(false)}
+        onChanged={(count) => {
+          setInternalCoursesCount(count)
+          void loadInternalCourses()
+        }}
+      />
 
       {/* ── Bottom Action Panel (Right-aligned) ── */}
       <div className="sticky bottom-0 z-30 bg-white py-3.5 -mb-4 md:-mb-6 -mx-4 md:-mx-6 px-4 md:px-6 flex flex-wrap items-center justify-between gap-3 shadow-[0_-4px_12px_rgba(0,0,0,0.05)]">

@@ -5,6 +5,7 @@ import { PageHeader } from "../../../components/ui/PageHeader"
 import Button from "../../../components/ui/Button"
 import SummaryCard from "../../../components/ui/SummaryCard"
 import { getVoucherStats } from "../api/getVoucherStats"
+import { getVoucherKpiTotals } from "../utils/stats"
 import type { VoucherStats } from "../types"
 import { useLanguage } from "../../../stores/languageStore"
 import VoucherTable from "../components/table/VoucherTable"
@@ -33,6 +34,9 @@ export default function VoucherPage() {
     fetchStats()
   }, [fetchStats])
 
+  const kpi = getVoucherKpiTotals(stats)
+  const statuses = t.vouchers.statuses
+
   return (
     <div className="space-y-6">
       {/* ── Page Header ── */}
@@ -59,30 +63,30 @@ export default function VoucherPage() {
           icon={<Layers size={20} />}
           color="#2563EB"
           label={t.vouchers.total}
-          value={stats?.total ?? 0}
+          value={kpi.total}
           loading={statsLoading}
         />
         <SummaryCard
           icon={<CheckCircle2 size={20} />}
           color="#059669"
           label={t.vouchers.active}
-          value={stats?.active ?? 0}
+          value={kpi.active}
           loading={statsLoading}
         />
         <SummaryCard
           icon={<Ban size={20} />}
           color="#DC2626"
           label={t.vouchers.expiredAndDisabled}
-          value={(stats?.disabled ?? 0) + (stats?.expired ?? 0)}
-          subtitle={`${stats?.disabled ?? 0} ${t.vouchers.disabled.toLowerCase()} · ${stats?.expired ?? 0} ${t.vouchers.expired.toLowerCase()}`}
+          value={kpi.ineffective}
+          subtitle={`${stats?.disabled ?? 0} ${statuses.disabled.toLowerCase()} · ${stats?.expired ?? 0} ${statuses.expired.toLowerCase()} · ${stats?.exhausted ?? 0} ${statuses.exhausted.toLowerCase()} · ${stats?.stopped ?? 0} ${statuses.stopped.toLowerCase()} · ${stats?.rejected ?? 0} ${statuses.rejected.toLowerCase()}`}
           loading={statsLoading}
         />
         <SummaryCard
           icon={<FileEdit size={20} />}
           color="#D97706"
           label={t.vouchers.draftOrPending}
-          value={(stats?.pendingApproval ?? 0) + (stats?.draft ?? 0)}
-          subtitle={`${stats?.pendingApproval ?? 0} ${t.vouchers.statuses.pendingApproval.toLowerCase()} · ${stats?.draft ?? 0} ${t.vouchers.statuses.draft.toLowerCase()}`}
+          value={kpi.awaiting}
+          subtitle={`${stats?.pendingApproval ?? 0} ${statuses.pendingApproval.toLowerCase()} · ${stats?.pendingDeposit ?? 0} ${statuses.pendingDeposit.toLowerCase()} · ${stats?.draft ?? 0} ${statuses.draft.toLowerCase()}`}
           loading={statsLoading}
         />
       </div>

@@ -29,15 +29,35 @@ export const getCourses = async (
   search?: string,
   page: number = 1,
   pageSize: number = 100,
+  options?: { onlyInternal?: boolean },
 ): Promise<PagedResponse<AdminCourse>> => {
   const params: Record<string, unknown> = { Page: page, PageSize: pageSize };
   if (search) params.Search = search;
+  if (options?.onlyInternal !== undefined) {
+    params.OnlyInternal = options.onlyInternal;
+  }
 
   return getResponseData(
     axiosClient.get<PagedResponse<AdminCourse>>("/admin/classes/courses", {
       params,
     }),
   );
+};
+
+export const setCourseInternalFlag = async (
+  courseId: number,
+  isInternal: boolean,
+): Promise<void> => {
+  await axiosClient.put(`/admin/classes/courses/${courseId}/internal`, {
+    isInternal,
+  });
+};
+
+export const setClassInternalFlag = async (
+  classId: number,
+  isInternal: boolean,
+): Promise<void> => {
+  await axiosClient.put(`/admin/classes/${classId}/internal`, { isInternal });
 };
 
 export const getClassDetail = async (

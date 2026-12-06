@@ -22,12 +22,19 @@ export const VoucherSponsorTypeEnum = {
 export type VoucherSponsorTypeEnum =
   (typeof VoucherSponsorTypeEnum)[keyof typeof VoucherSponsorTypeEnum]
 
-export type VoucherScopeType = "All" | "SpecificCourses" | "SpecificClasses"
+export type VoucherScopeType =
+  | "All"
+  | "SpecificCourses"
+  | "SpecificClasses"
+  | "SpecificInstructors"
+  | "InternalCourses"
 
 export const VoucherScopeTypeEnum = {
   All: 1,
   SpecificCourses: 2,
   SpecificClasses: 3,
+  SpecificInstructors: 4,
+  InternalCourses: 5,
 } as const
 export type VoucherScopeTypeEnum =
   (typeof VoucherScopeTypeEnum)[keyof typeof VoucherScopeTypeEnum]
@@ -95,6 +102,7 @@ export interface VoucherStatsDto {
   pendingDeposit?: number
   rejected?: number
   stopped?: number
+  exhausted?: number
   inactive?: number
 }
 
@@ -125,6 +133,10 @@ export interface VoucherListItem {
   // maxBudget?: number | null
   rejectionReason?: string | null
   createdAt: string
+  instructorCount?: number
+  courseCount?: number
+  classCount?: number
+  internalCoursesCount?: number
 }
 
 export interface VoucherListResponse {
@@ -175,6 +187,7 @@ export interface VoucherDetailDto {
   instructors?: VoucherReferenceItem[]
   courses?: VoucherReferenceItem[]
   classes?: VoucherReferenceItem[]
+  internalCoursesCount?: number
   usedCount: number
   usagePercentage?: number | null
   totalDiscountAmount?: number | null
@@ -292,6 +305,24 @@ export interface GetVouchersParams {
   status?: VoucherStatus | string
   discountType?: DiscountType | string
   sponsorType?: VoucherSponsorType | string
+  scopeType?: VoucherScopeType | string
+}
+
+// --- Approved instructors available for SpecificInstructors scope ---
+
+export interface VoucherInstructorOptionDto {
+  id: number
+  fullName: string
+  username?: string | null
+  email?: string | null
+  courseCount?: number
+}
+
+export interface VoucherInstructorListResponse {
+  items: VoucherInstructorOptionDto[]
+  total: number
+  page: number
+  pageSize: number
 }
 
 export interface GetVoucherUsagesParams {

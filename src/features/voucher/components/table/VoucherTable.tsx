@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useState, useRef } from "react"
 import { useNavigate } from "react-router-dom"
 import Table from "../../../../components/ui/table/Table"
 import type { TableHeader } from "../../../../components/ui/table/types"
+import type { TableCustomResult } from "../../../../components/ui/table/types"
 import { getVouchers } from "../../api/getVouchers"
+import { mergeVoucherFilters } from "../../utils/filters"
 import { activateVoucher } from "../../api/activateVoucher"
 import { disableVoucher } from "../../api/disableVoucher"
 import { extendVoucher } from "../../api/extendVoucher"
@@ -76,42 +78,33 @@ export default function VoucherTable({ onRefreshStats }: VoucherTableProps) {
     }
   }, [onRefreshStats])
 
-  // Table Data Fetcher with Server-side Pagination
+  // Combined filter state (BA-BUG-02): every filter change is merged into the
+  // existing query so it never wipes out the other active filters.
+  const [filters, setFilters] = useState<GetVouchersParams>({})
+
+  // Table Data Fetcher with Server-side Pagination + combined filters
   const fetcher = useCallback(
     async (page: number = 1, pageSize: number = 10) => {
-      const res = await getVouchers({ page, pageSize })
+      const res = await getVouchers({ ...filters, page, pageSize })
       return {
         data: res.data,
         total: res.pagination?.total ?? res.data.length,
       }
     },
-    [],
+    [filters],
   )
 
-  // Table Filters (Global Search & Single Choice Filters)
-  const filter = useCallback(async (attribute: string, value: unknown) => {
-    const params: GetVouchersParams = {}
-
-    if (attribute === "global") {
-      params.search = value ? String(value) : undefined
-    } else if (attribute === "status" && value) {
-      params.status = Array.isArray(value) ? String(value[0]) : String(value)
-    } else if (attribute === "discountType" && value) {
-      params.discountType = Array.isArray(value)
-        ? String(value[0])
-        : String(value)
-    } else if (attribute === "sponsorType" && value) {
-      params.sponsorType = Array.isArray(value)
-        ? String(value[0])
-        : String(value)
-    }
-
-    const res = await getVouchers(params)
-    return {
-      data: res.data,
-      total: res.pagination?.total ?? res.data.length,
-    }
-  }, [])
+  // Table Filters (global search + column filters, merged together)
+  const filter = useCallback(
+    (attribute: string, value: unknown): TableCustomResult<VoucherListItem> => {
+      setFilters((prev) => mergeVoucherFilters(prev, attribute, value))
+      // Returning `undefined` clears Table's cached custom result: `fetcher`
+      // (keyed on `filters`) then reloads page 1 and stays the single source of
+      // truth, so pagination keeps working after filtering.
+      return undefined as unknown as TableCustomResult<VoucherListItem>
+    },
+    [],
+  )
 
   // Status Badge Config wrapper
   const handleGetBadgeConfig = useCallback(
@@ -164,7 +157,6 @@ export default function VoucherTable({ onRefreshStats }: VoucherTableProps) {
         vouchersText: t.vouchers,
         openDropdownId,
         setOpenDropdownId,
-        dropdownRef,
         getRowActions: handleGetRowActions,
         getStatusBadgeConfig: handleGetBadgeConfig,
       }),

@@ -20,6 +20,7 @@ import VoucherQuickStatsIsland from "../components/detail/VoucherQuickStatsIslan
 import VoucherUsageHistoryIsland from "../components/detail/VoucherUsageHistoryIsland"
 import VoucherDepositApprovalIsland from "../components/detail/VoucherDepositApprovalIsland"
 import { getScopeTypeLabel } from "../components/table/tableConfigs"
+import { normalizeVoucherScopeType } from "../utils/filters"
 
 export default function VoucherDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -196,6 +197,13 @@ export default function VoucherDetailPage() {
                 <Layers size={13} className="text-gray-400" />
                 {getScopeTypeLabel(voucher.scopeType, t.vouchers.scopeTypes)}
               </span>
+              {normalizeVoucherScopeType(voucher.scopeType) ===
+                "InternalCourses" &&
+                typeof voucher.internalCoursesCount === "number" && (
+                  <Badge type="Purple">
+                    {voucher.internalCoursesCount} khóa học nội bộ
+                  </Badge>
+                )}
               <span>•</span>
               <span className="flex items-center gap-1">
                 <Calendar size={13} className="text-gray-400" />

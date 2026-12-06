@@ -12,6 +12,7 @@ import {
   updateTuitionFeeConfig,
 } from "../api/commissionFeesApi";
 import type { CommissionTierItem } from "../types";
+import { toDisplayCommissionPercent } from "../utils/commissionPercent";
 
 const CommissionFeesPage: React.FC = () => {
   const { addToast } = useToastStore();
@@ -68,11 +69,11 @@ const CommissionFeesPage: React.FC = () => {
     try {
       setLoading(true);
       const data = await getCommissionTiers();
-      // Format commissionPercent to 0-100% for display
+      // Backend always returns a decimal fraction (0..1); format it as 0..100
+      // for display without the old `<= 1.0` heuristic.
       const formatted = (data || []).map((t) => ({
         ...t,
-        commissionPercent:
-          t.commissionPercent <= 1.0 ? Math.round(t.commissionPercent * 10000) / 100 : t.commissionPercent,
+        commissionPercent: toDisplayCommissionPercent(t.commissionPercent),
       }));
       setTiers(formatted);
     } catch (err: unknown) {

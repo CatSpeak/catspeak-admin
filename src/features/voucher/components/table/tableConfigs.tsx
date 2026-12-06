@@ -1,5 +1,4 @@
 import {
-  type RefObject,
   useState,
   useRef,
   useEffect,
@@ -343,6 +342,8 @@ export const getScopeTypeLabel = (
     all: string
     specificCourses: string
     specificClasses: string
+    specificInstructors?: string
+    internalCourses?: string
   },
 ): string => {
   if (!scopeTypesText) {
@@ -352,6 +353,14 @@ export const getScopeTypeLabel = (
       return "Khóa học cụ thể"
     if (scopeType === "SpecificClasses" || scopeType === 3 || scopeType === "3")
       return "Lớp học cụ thể"
+    if (
+      scopeType === "SpecificInstructors" ||
+      scopeType === 4 ||
+      scopeType === "4"
+    )
+      return "Toàn bộ khóa học của giáo viên"
+    if (scopeType === "InternalCourses" || scopeType === 5 || scopeType === "5")
+      return "Khóa học nội bộ CatSpeak"
     return String(scopeType || "—")
   }
   if (scopeType === "All" || scopeType === 1 || scopeType === "1") {
@@ -363,11 +372,20 @@ export const getScopeTypeLabel = (
   if (scopeType === "SpecificClasses" || scopeType === 3 || scopeType === "3") {
     return scopeTypesText.specificClasses
   }
+  if (
+    scopeType === "SpecificInstructors" ||
+    scopeType === 4 ||
+    scopeType === "4"
+  ) {
+    return scopeTypesText.specificInstructors || "Toàn bộ khóa học của giáo viên"
+  }
+  if (scopeType === "InternalCourses" || scopeType === 5 || scopeType === "5") {
+    return scopeTypesText.internalCourses || "Khóa học nội bộ CatSpeak"
+  }
   return String(scopeType || "—")
 }
 
-export interface GetVoucherTableHeadersOptions {
-  vouchersText: {
+export interface GetVoucherTableHeadersOptions {  vouchersText: {
     code: string
     name: string
     discountType: string
@@ -376,6 +394,7 @@ export interface GetVoucherTableHeadersOptions {
     validity: string
     usage: string
     sponsorType: string
+    scopeType: string
     status: string
     maxDiscount: string
     neverExpired: string
@@ -393,12 +412,13 @@ export interface GetVoucherTableHeadersOptions {
       all: string
       specificCourses: string
       specificClasses: string
+      specificInstructors?: string
+      internalCourses?: string
     }
     statuses: Record<string, string>
   }
   openDropdownId: number | null
   setOpenDropdownId: (id: number | null) => void
-  dropdownRef?: RefObject<HTMLDivElement | null>
   getRowActions: (row: VoucherListItem) => VoucherActionItem[]
   getStatusBadgeConfig: (status: string) => {
     type: BadgeType
@@ -414,6 +434,7 @@ interface VoucherRowActionMenuProps {
   onClose: () => void
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- internal row menu rendered by the exported header factory
 function VoucherRowActionMenu({
   actions,
   isOpen,
@@ -453,6 +474,7 @@ function VoucherRowActionMenu({
 
   useLayoutEffect(() => {
     if (isOpen) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- menu position must be measured after layout
       setStylePos(calculatePosition())
     } else {
       setStylePos(null)
@@ -577,8 +599,13 @@ export const getVoucherTableHeaders = ({
     name: vouchersText.name,
     accessorKey: "title",
     render: (row) => (
-      <div className="max-w-xs space-y-0.5">
-        <p className="font-medium text-gray-900 leading-snug">{row.title}</p>
+      <div className="max-w-[180px] space-y-0.5">
+        <p
+          className="font-medium text-gray-900 leading-snug line-clamp-2"
+          title={row.title}
+        >
+          {row.title}
+        </p>
         {row.description ? (
           <p
             className="text-xs text-gray-500 italic truncate"
@@ -700,6 +727,37 @@ export const getVoucherTableHeaders = ({
         </Badge>
       )
     },
+  },
+  {
+    name: vouchersText.scopeType,
+    accessorKey: "scopeType",
+    showFilter: true,
+    values: [
+      { label: vouchersText.scopeTypes?.all ?? "All", value: "All" },
+      {
+        label: vouchersText.scopeTypes?.specificCourses ?? "SpecificCourses",
+        value: "SpecificCourses",
+      },
+      {
+        label: vouchersText.scopeTypes?.specificClasses ?? "SpecificClasses",
+        value: "SpecificClasses",
+      },
+      {
+        label:
+          vouchersText.scopeTypes?.specificInstructors ??
+          "SpecificInstructors",
+        value: "SpecificInstructors",
+      },
+      {
+        label: vouchersText.scopeTypes?.internalCourses ?? "InternalCourses",
+        value: "InternalCourses",
+      },
+    ],
+    render: (row) => (
+      <Badge type="Blue">
+        {getScopeTypeLabel(row.scopeType, vouchersText.scopeTypes)}
+      </Badge>
+    ),
   },
   {
     name: vouchersText.status,

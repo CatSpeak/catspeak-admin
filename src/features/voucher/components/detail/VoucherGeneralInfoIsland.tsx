@@ -13,6 +13,7 @@ import { formatDateToDisplay, formatDateTime } from "../../../../lib/utils"
 import Badge from "../../../../components/ui/Badge"
 import Avatar from "../../../../components/ui/Avatar"
 import { getScopeTypeLabel } from "../table/tableConfigs"
+import { normalizeVoucherScopeType } from "../../utils/filters"
 
 export interface VoucherGeneralInfoIslandProps {
   voucher: VoucherDetail
@@ -262,7 +263,27 @@ export default function VoucherGeneralInfoIsland({
             <div className="font-semibold text-gray-900">
               {getScopeTypeLabel(voucher.scopeType, t.vouchers.scopeTypes)}
             </div>
+            {normalizeVoucherScopeType(voucher.scopeType) ===
+              "SpecificInstructors" && (
+              <p className="text-[11px] leading-snug text-gray-500">
+                Áp dụng cho toàn bộ khóa học của các giáo viên bên dưới.
+              </p>
+            )}
           </div>
+
+          {typeof voucher.internalCoursesCount === "number" &&
+            voucher.internalCoursesCount > 0 && (
+              <div className="p-3 bg-violet-50/70 rounded-xl border border-violet-100 space-y-1">
+                <span className="text-violet-700 font-medium">
+                  Khóa học nội bộ CatSpeak:
+                </span>
+                <div>
+                  <Badge type="Purple">
+                    {voucher.internalCoursesCount} khóa học nội bộ
+                  </Badge>
+                </div>
+              </div>
+            )}
         </div>
 
         {/* Giảng viên áp dụng */}
@@ -270,6 +291,10 @@ export default function VoucherGeneralInfoIsland({
           <span className="text-xs font-semibold text-gray-700 flex items-center gap-1.5">
             <User size={14} className="text-gray-400" />
             Giảng viên áp dụng:
+            {normalizeVoucherScopeType(voucher.scopeType) ===
+              "SpecificInstructors" && (
+              <Badge type="Blue">Toàn bộ khóa học</Badge>
+            )}
           </span>
           {voucher.instructors && voucher.instructors.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

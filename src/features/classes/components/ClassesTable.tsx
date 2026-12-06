@@ -63,7 +63,12 @@ export const ClassesTable: React.FC<ClassesTableProps> = ({ classes, onView }) =
                 {cl.id}
               </td>
               <td className="px-4 py-3 text-sm font-semibold text-gray-700 whitespace-nowrap">
-                {cl.name}
+                <div className="flex items-center gap-2">
+                  <span className="truncate">{cl.name}</span>
+                  {cl.isInternal && (
+                    <Badge type="Purple">{t.classes.internalBadge}</Badge>
+                  )}
+                </div>
               </td>
               <td className="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">
                 {cl.courseName ?? "—"}

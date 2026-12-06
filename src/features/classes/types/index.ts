@@ -24,6 +24,9 @@ export interface AdminClass {
   enrollmentEndTick: number;
   startDateTick: number;
   updatedAtTick: number;
+  isInternal?: boolean;
+  accountId?: number | null;
+  instructorName?: string | null;
 }
 
 export interface AdminCourse {
@@ -32,6 +35,9 @@ export interface AdminCourse {
   language: string;
   status: string | null;
   classCount: number;
+  isInternal?: boolean;
+  accountId?: number | null;
+  instructorName?: string | null;
 }
 
 export interface AdminScheduleEntry {

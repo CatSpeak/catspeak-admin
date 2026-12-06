@@ -5,7 +5,7 @@ import Button from "../../../components/ui/Button";
 import { getApiErrorMessage } from "../../../lib/axios";
 import { useToastStore } from "../../../stores/toastStore";
 import { useLanguage } from "../../../stores/languageStore";
-import { getClassDetail, addStudent, removeStudent, setClassStatus, searchStudents } from "../api/classApi";
+import { getClassDetail, addStudent, removeStudent, setClassStatus, searchStudents, setClassInternalFlag } from "../api/classApi";
 import type { AdminClass, AdminClassDetail, StudentCandidate } from "../types";
 import { ClassStatusBadge } from "./ClassStatusBadge";
 import { toLocalScheduleEntry, toLocalSession, utcDateFromTick } from "../utils/time";
@@ -42,6 +42,7 @@ export const ClassDetailModal: React.FC<ClassDetailModalProps> = ({
   const [detail, setDetail] = useState<AdminClassDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [removingId, setRemovingId] = useState<number | null>(null);
+  const [togglingInternal, setTogglingInternal] = useState(false);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [studentResults, setStudentResults] = useState<StudentCandidate[]>([]);
@@ -172,6 +173,32 @@ export const ClassDetailModal: React.FC<ClassDetailModalProps> = ({
     }
   };
 
+  const handleToggleInternal = async () => {
+    if (!detail) return;
+    const nextInternal = !detail.item.isInternal;
+    setTogglingInternal(true);
+    setDetail((prev) =>
+      prev
+        ? { ...prev, item: { ...prev.item, isInternal: nextInternal } }
+        : prev,
+    );
+    try {
+      await setClassInternalFlag(cl.id, nextInternal);
+      addToast("success", t.classes.internalToggleSuccess);
+      await loadDetail();
+      onChanged();
+    } catch (err) {
+      setDetail((prev) =>
+        prev
+          ? { ...prev, item: { ...prev.item, isInternal: !nextInternal } }
+          : prev,
+      );
+      addToast("error", getApiErrorMessage(err, "Failed to update internal flag."));
+    } finally {
+      setTogglingInternal(false);
+    }
+  };
+
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && studentResults.length > 0) {
       e.preventDefault();
@@ -234,6 +261,40 @@ export const ClassDetailModal: React.FC<ClassDetailModalProps> = ({
                   label={t.classes.price}
                   value={`${detail.item.price.toLocaleString("vi-VN")} ₫`}
                 />
+              </div>
+
+              {/* Internal course flag */}
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-violet-200 bg-violet-50/40 px-3 py-2.5">
+                <div className="min-w-0 space-y-0.5">
+                  <p className="flex items-center gap-1.5 text-sm font-semibold text-violet-900">
+                    {t.classes.internalLabel}
+                    {detail.item.isInternal && (
+                      <Badge type="Purple">{t.classes.internalBadge}</Badge>
+                    )}
+                  </p>
+                  <p className="text-xs text-violet-700">
+                    {t.classes.internalDesc}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={Boolean(detail.item.isInternal)}
+                  aria-label={t.classes.internalToggle}
+                  disabled={togglingInternal}
+                  onClick={() => void handleToggleInternal()}
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:opacity-60 cursor-pointer ${
+                    detail.item.isInternal
+                      ? "border-violet-600 bg-violet-600"
+                      : "border-gray-300 bg-gray-200"
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                      detail.item.isInternal ? "translate-x-6" : "translate-x-1"
+                    }`}
+                  />
+                </button>
               </div>
 
               {/* Status change */}
