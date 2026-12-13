@@ -116,6 +116,8 @@ export interface UpdatePostPayload {
 export interface PostMedia {
   postMediaId: number;
   mediaUrl: string;
+  mobileUrl?: string | null;
+  desktopUrl?: string | null;
   mediaType: string;
   orderIndex: number;
 }
