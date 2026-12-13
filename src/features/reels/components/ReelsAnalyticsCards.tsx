@@ -1,16 +1,18 @@
-import { Video, AlertCircle, CheckCircle2, EyeOff } from "lucide-react";
+import { Video, AlertCircle, CheckCircle2, EyeOff, ShieldAlert } from "lucide-react";
 import type { ReelStatisticsDto } from "../types";
 import SummaryCard from "../../../components/ui/SummaryCard";
 import { useLanguage } from "../../../stores/languageStore";
 
 interface ReelsAnalyticsCardsProps {
   stats?: ReelStatisticsDto | null;
+  pendingReportsCount?: number;
   loading?: boolean;
   error?: string | null;
 }
 
 export default function ReelsAnalyticsCards({
   stats,
+  pendingReportsCount,
   loading = false,
   error = null,
 }: ReelsAnalyticsCardsProps) {
@@ -32,7 +34,14 @@ export default function ReelsAnalyticsCards({
       border: "border-yellow-100",
       iconBg: "bg-yellow-50",
     },
+    reports: {
+      text: "text-rose-600",
+      border: "border-rose-100",
+      iconBg: "bg-rose-50",
+    },
   };
+
+  const resolvedPendingReports = pendingReportsCount ?? stats?.pendingReports ?? 0;
 
   return (
     <div className="space-y-4">
@@ -45,7 +54,7 @@ export default function ReelsAnalyticsCards({
       )}
 
       {/* Grid danh sách các thẻ thông số */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <SummaryCard
           icon={<Video size={20} />}
           label={t.reels.totalReels}
@@ -72,6 +81,15 @@ export default function ReelsAnalyticsCards({
           iconClassName={cardColors.hidden.text}
           iconContainerClassName={cardColors.hidden.iconBg}
           className={cardColors.hidden.border}
+        />
+        <SummaryCard
+          icon={<ShieldAlert size={20} />}
+          label={t.reels.pendingReportsCard}
+          value={resolvedPendingReports.toLocaleString()}
+          loading={loading}
+          iconClassName={cardColors.reports.text}
+          iconContainerClassName={cardColors.reports.iconBg}
+          className={cardColors.reports.border}
         />
       </div>
     </div>

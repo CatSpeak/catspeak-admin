@@ -3,6 +3,7 @@ import {
   Plus,
   Film,
   Trophy,
+  ShieldAlert,
   Search,
   ArrowUpFromLine,
   ChevronDown,
@@ -14,17 +15,23 @@ import ReelTable from "../components/ReelTable";
 import ReelDetailView from "../components/ReelDetailView";
 import ReelUploadZone from "../components/ReelUploadZone";
 import ReelBulkActionBar from "../components/ReelBulkActionBar";
+import ReelReportsTable from "../components/ReelReportsTable";
+import ReelReportDetailModal from "../components/ReelReportDetailModal";
 import ChallengeGrid from "../components/ChallengeGrid";
 import ChallengeFormModal from "../components/ChallengeFormModal";
 import { useReels } from "../hooks/useReels";
 import { useManageReels } from "../hooks/useManageReels";
 import { useChallenges } from "../hooks/useChallenges";
+import { useReelReports } from "../hooks/useReelReports";
 import type {
   ReelDto,
   ReelStatus,
   ChallengeDto,
   ChallengeCreateDto,
   ChallengeStatusFilter,
+  AdminReelReportDto,
+  ReelReportSeverity,
+  ReelReportStatus,
 } from "../types";
 import Button from "../../../components/ui/Button";
 import { updateReelStatus } from "../api/updateReelStatus";
@@ -122,7 +129,10 @@ function ReelsPageContent() {
   } = challengesHook;
 
   // Tabs layout state
-  const [activeTab, setActiveTab] = useState<"reels" | "challenges">("reels");
+  const [activeTab, setActiveTab] = useState<"reels" | "challenges" | "reports">("reels");
+  const reportsHook = useReelReports({ onMutated: reelsHook.refetch });
+  const [selectedReport, setSelectedReport] = useState<AdminReelReportDto | null>(null);
+  const pendingReportsBadge = reportsHook.pendingCount || stats.pendingReports || 0;
 
   // Local route visual states (Reels)
   const [selectedReel, setSelectedReel] = useState<ReelDto | null>(null);
@@ -223,7 +233,7 @@ function ReelsPageContent() {
             </Button>,
           ]}
         />
-      ) : (
+      ) : activeTab === "challenges" ? (
         <PageHeader
           icon={<Trophy />}
           title={t.reels.challengesTitle}
@@ -242,6 +252,12 @@ function ReelsPageContent() {
               {t.reels.createChallenge}
             </Button>,
           ]}
+        />
+      ) : (
+        <PageHeader
+          icon={<ShieldAlert />}
+          title={t.reels.reportsTitle}
+          desc={t.reels.reportsDesc}
         />
       )}
 
@@ -269,9 +285,29 @@ function ReelsPageContent() {
           <Trophy className="w-4.5 h-4.5" />
           {t.reels.challengesTitle}
         </button>
+        <button
+          onClick={() => setActiveTab("reports")}
+          className={`pb-2 font-bold text-sm border-b-2 transition-all flex items-center gap-2 -mb-[2px] cursor-pointer ${
+            activeTab === "reports"
+              ? "border-primary text-primary"
+              : "border-transparent text-gray-400 hover:text-gray-600"
+          }`}
+        >
+          <ShieldAlert className="w-4.5 h-4.5" />
+          {t.reels.reportsTitle}
+          {pendingReportsBadge > 0 && (
+            <span className="inline-flex items-center justify-center px-2 py-0.5 text-[11px] font-bold rounded-full bg-rose-100 text-rose-700">
+              {pendingReportsBadge}
+            </span>
+          )}
+        </button>
       </div>
 
-      <ReelsAnalyticsCards stats={stats} loading={reelsLoading} />
+      <ReelsAnalyticsCards
+        stats={stats}
+        pendingReportsCount={pendingReportsBadge}
+        loading={reelsLoading}
+      />
 
       {/* Active Tab Panel Views */}
       {activeTab === "reels" ? (
@@ -408,7 +444,7 @@ function ReelsPageContent() {
             )}
           </div>
         )
-      ) : (
+      ) : activeTab === "challenges" ? (
         /* Challenges Tab Workspace Grid */
         <div className="flex flex-col gap-3 animate-fadeIn">
           {/* Challenge Filters & Search Header */}
@@ -495,6 +531,143 @@ function ReelsPageContent() {
             />
           </Card>
         </div>
+      ) : (
+        /* Reports Tab Workspace */
+        <div className="flex flex-col gap-3 animate-fadeIn">
+          <div className="w-full bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
+            <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between w-full">
+              <div className="relative flex-1 max-w-md w-full">
+                <Search
+                  size={16}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                />
+                <input
+                  type="text"
+                  placeholder={t.reels.searchReports}
+                  value={reportsHook.searchKeyword}
+                  onChange={(e) => reportsHook.setSearchKeyword(e.target.value)}
+                  className="w-full pl-9 pr-4 py-2 text-sm bg-white border border-gray-200 rounded-lg placeholder-gray-400 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all duration-200 shadow-sm"
+                />
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
+                <div className="relative w-full sm:w-auto">
+                  <select
+                    value={reportsHook.severityFilter}
+                    onChange={(e) =>
+                      reportsHook.setSeverityFilter(
+                        e.target.value as ReelReportSeverity | "All",
+                      )
+                    }
+                    className="w-full sm:w-auto appearance-none pl-3 pr-8 py-1.5 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-700 hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all cursor-pointer"
+                  >
+                    <option value="All">{t.reels.allSeverities}</option>
+                    <option value="High">{t.reels.severityHigh}</option>
+                    <option value="Medium">{t.reels.severityMedium}</option>
+                    <option value="Low">{t.reels.severityLow}</option>
+                  </select>
+                  <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-gray-400">
+                    <ChevronDown size={16} />
+                  </div>
+                </div>
+
+                <div className="relative w-full sm:w-auto">
+                  <select
+                    value={reportsHook.statusFilter}
+                    onChange={(e) =>
+                      reportsHook.setStatusFilter(
+                        e.target.value as ReelReportStatus | "All",
+                      )
+                    }
+                    className="w-full sm:w-auto appearance-none pl-3 pr-8 py-1.5 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-700 hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all cursor-pointer"
+                  >
+                    <option value="All">{t.reels.allStatuses}</option>
+                    <option value="Pending">{t.reels.statusPending}</option>
+                    <option value="Approved">{t.reels.statusApproved}</option>
+                    <option value="Dismissed">{t.reels.statusDismissed}</option>
+                  </select>
+                  <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-gray-400">
+                    <ChevronDown size={16} />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {reportsHook.error && (
+            <Card className="p-4 border border-red-200 bg-red-50/60 rounded-lg text-sm text-red-600">
+              {reportsHook.error}
+            </Card>
+          )}
+
+          <Card noPadding className="overflow-hidden">
+            <ReelReportsTable
+              reports={reportsHook.reports}
+              loading={reportsHook.loading}
+              onRowClick={setSelectedReport}
+            />
+          </Card>
+
+          {reportsHook.totalRecords > 0 && (
+            <nav
+              aria-label={`${t.reels.reportsTitle} ${t.pagination.pagination}`}
+              className="flex flex-col sm:flex-row items-center justify-between px-2 py-4 gap-4"
+            >
+              <div className="flex items-center gap-3">
+                <span className="text-sm text-gray-500 font-normal">
+                  {t.common.total}{" "}
+                  <span className="font-semibold text-gray-900">
+                    {reportsHook.totalRecords}
+                  </span>{" "}
+                  {t.reels.reportUnit}
+                </span>
+              </div>
+
+              {reportsHook.totalPages > 1 && (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => reportsHook.setPage((p) => Math.max(1, p - 1))}
+                    disabled={reportsHook.page === 1}
+                    aria-label={t.pagination.previousPage}
+                    className="p-2 rounded-lg transition-all text-gray-700 hover:bg-gray-50 border border-transparent hover:border-gray-100 disabled:opacity-30 disabled:pointer-events-none"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+
+                  <span className="text-sm text-gray-600 font-medium px-2">
+                    {t.pagination.page} {reportsHook.page} {t.common.of}{" "}
+                    {reportsHook.totalPages}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      reportsHook.setPage((p) =>
+                        Math.min(reportsHook.totalPages, p + 1),
+                      )
+                    }
+                    disabled={reportsHook.page === reportsHook.totalPages}
+                    aria-label={t.pagination.nextPage}
+                    className="p-2 rounded-lg transition-all text-gray-700 hover:bg-gray-50 border border-transparent hover:border-gray-100 disabled:opacity-30 disabled:pointer-events-none"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </nav>
+          )}
+        </div>
+      )}
+
+      {selectedReport && (
+        <ReelReportDetailModal
+          report={selectedReport}
+          isSubmitting={reportsHook.isSubmitting}
+          onClose={() => setSelectedReport(null)}
+          onDismiss={reportsHook.handleDismissReport}
+          onResolve={reportsHook.handleResolveReport}
+        />
       )}
 
       {/* ── Inline Modals & Overlays for Reels ── */}

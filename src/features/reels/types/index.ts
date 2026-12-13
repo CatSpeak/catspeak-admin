@@ -113,4 +113,56 @@ export interface ReelStatisticsDto {
   totalReels: number;
   displaying: number;
   hidden: number;
+  pendingReports?: number;
+}
+
+export type ReelReportSeverity = "High" | "Medium" | "Low";
+export type ReelReportStatus = "Pending" | "Approved" | "Dismissed";
+export type ReelReportResolutionAction = "Warn" | "Block" | "Delete";
+
+export interface AdminReelReportDto {
+  reportId: number;
+  reelId: number;
+  reelTitle?: string | null;
+  reelDescription?: string | null;
+  reelVideoUrl?: string | null;
+  reelCoverUrl?: string | null;
+  reelStatus?: string | null;
+  reelBlockReason?: string | null;
+  reelAuthorId?: number | null;
+  reelAuthorUsername?: string | null;
+  reelAuthorAvatarUrl?: string | null;
+  reelLanguageCommunity?: string | null;
+  reporterId: number;
+  reporterUsername?: string | null;
+  reporterAvatarUrl?: string | null;
+  category: string;
+  description: string;
+  severity: ReelReportSeverity | string;
+  status: ReelReportStatus | string;
+  createdAt: string;
+}
+
+export interface ReelReportFilterQuery {
+  SearchKeyword?: string;
+  Status?: ReelReportStatus | "All";
+  Severity?: ReelReportSeverity | "All";
+  Page?: number;
+  PageSize?: number;
+}
+
+export interface PaginatedReelReportsResponse {
+  total_records: number;
+  page: number;
+  pageSize: number;
+  data: AdminReelReportDto[];
+  additionalData?: {
+    currentPage: number;
+    pageSize: number;
+    totalPages: number;
+    totalCount: number;
+    hasPreviousPage: boolean;
+    hasNextPage: boolean;
+    summary?: Record<string, number>;
+  };
 }

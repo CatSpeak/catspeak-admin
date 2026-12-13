@@ -25,3 +25,10 @@ dist-ssr
 *.sw?
 
 docs
+
+# SonarQube local
+.sonarqube/
+.scannerwork/
+.env.sonar
+SonarQube.Analysis.xml
+sonar-project.properties
