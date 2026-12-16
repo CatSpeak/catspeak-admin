@@ -280,6 +280,8 @@ const PostContent = ({ html, className = "" }: PostContentProps) => {
       "style",
       "target",
       "rel",
+      "loading",
+      "decoding",
     ]);
     return parseContentSegments(sanitized);
   }, [html]);
