@@ -1,11 +1,78 @@
 import { Trash2, Image as ImageIcon, Film, Play } from "lucide-react";
 import type { ThumbnailImage } from "../types";
 import { useLanguage } from "../../../stores/languageStore";
+import { useAuthenticatedMediaUrl } from "../../../lib/authenticatedMedia";
+import { isSafeHttpUrlOrRelative } from "../../../lib/fileValidation";
 
 interface ThumbnailGridProps {
   images: ThumbnailImage[];
   onDelete: (id: string | number) => void;
   onUpload?: () => void;
+}
+
+interface ThumbnailGridItemProps {
+  img: ThumbnailImage;
+  isVideo: boolean;
+  videoLabel: string;
+  deleteLabel: string;
+  onDelete: (id: string | number) => void;
+}
+
+function ThumbnailGridItem({
+  img,
+  isVideo,
+  videoLabel,
+  deleteLabel,
+  onDelete,
+}: ThumbnailGridItemProps) {
+  const trimmedSrc = typeof img.src === "string" ? img.src.trim() : "";
+  const safeSrc =
+    trimmedSrc.startsWith("blob:") || isSafeHttpUrlOrRelative(trimmedSrc)
+      ? trimmedSrc
+      : null;
+  const { url: resolvedSrc } = useAuthenticatedMediaUrl(safeSrc);
+
+  return (
+    <div className="relative w-full h-32 rounded-2xl border border-gray-100 overflow-hidden group bg-gray-50 shadow-sm hover:shadow-md hover:border-primary/20 transition-all duration-300 ease-out">
+      {!resolvedSrc ? (
+        <div className="w-full h-full bg-gray-100 animate-pulse" />
+      ) : isVideo ? (
+        <div className="relative w-full h-full bg-gray-900 flex items-center justify-center">
+          <video
+            src={resolvedSrc}
+            className="w-full h-full object-cover opacity-80"
+            muted
+            playsInline
+          />
+          <div className="absolute inset-0 flex items-center justify-center">
+            <span className="p-2.5 rounded-full bg-white/20 backdrop-blur-md text-white border border-white/30 group-hover:scale-110 transition-transform duration-300">
+              <Play size={16} fill="currentColor" className="ml-0.5" />
+            </span>
+          </div>
+          <span className="absolute bottom-2 left-2 flex items-center gap-1 text-[10px] font-semibold text-white bg-black/40 backdrop-blur-sm px-2 py-0.5 rounded-md">
+            <Film size={10} /> {videoLabel}
+          </span>
+        </div>
+      ) : (
+        <img
+          src={resolvedSrc}
+          alt={img.alt}
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+        />
+      )}
+      {/* Blur Hover Overlay */}
+      <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+
+      <button
+        type="button"
+        onClick={() => onDelete(img.id)}
+        aria-label={`${deleteLabel} ${img.alt}`}
+        className="absolute top-2 right-2 p-1.5 rounded-full bg-white/85 backdrop-blur-md text-red-600 border border-gray-100/50 hover:bg-red-600 hover:text-white hover:border-red-600 transition-all duration-200 opacity-0 group-hover:opacity-100 shadow-sm cursor-pointer z-10"
+      >
+        <Trash2 size={13} />
+      </button>
+    </div>
+  );
 }
 
 const ThumbnailGrid = ({ images, onDelete, onUpload }: ThumbnailGridProps) => {
@@ -36,51 +103,16 @@ const ThumbnailGrid = ({ images, onDelete, onUpload }: ThumbnailGridProps) => {
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-        {images.map((img) => {
-          const isVideo = checkIsVideo(img);
-          return (
-            <div
-              key={img.id}
-              className="relative w-full h-32 rounded-2xl border border-gray-100 overflow-hidden group bg-gray-50 shadow-sm hover:shadow-md hover:border-primary/20 transition-all duration-300 ease-out"
-            >
-              {isVideo ? (
-                <div className="relative w-full h-full bg-gray-900 flex items-center justify-center">
-                  <video
-                    src={img.src}
-                    className="w-full h-full object-cover opacity-80"
-                    muted
-                    playsInline
-                  />
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="p-2.5 rounded-full bg-white/20 backdrop-blur-md text-white border border-white/30 group-hover:scale-110 transition-transform duration-300">
-                      <Play size={16} fill="currentColor" className="ml-0.5" />
-                    </span>
-                  </div>
-                  <span className="absolute bottom-2 left-2 flex items-center gap-1 text-[10px] font-semibold text-white bg-black/40 backdrop-blur-sm px-2 py-0.5 rounded-md">
-                    <Film size={10} /> {t.news.video}
-                  </span>
-                </div>
-              ) : (
-                <img
-                  src={img.src}
-                  alt={img.alt}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-              )}
-              {/* Blur Hover Overlay */}
-              <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-
-              <button
-                type="button"
-                onClick={() => onDelete(img.id)}
-                aria-label={`${t.common.delete} ${img.alt}`}
-                className="absolute top-2 right-2 p-1.5 rounded-full bg-white/85 backdrop-blur-md text-red-600 border border-gray-100/50 hover:bg-red-600 hover:text-white hover:border-red-600 transition-all duration-200 opacity-0 group-hover:opacity-100 shadow-sm cursor-pointer z-10"
-              >
-                <Trash2 size={13} />
-              </button>
-            </div>
-          );
-        })}
+        {images.map((img) => (
+          <ThumbnailGridItem
+            key={img.id}
+            img={img}
+            isVideo={checkIsVideo(img)}
+            videoLabel={t.news.video}
+            deleteLabel={t.common.delete}
+            onDelete={onDelete}
+          />
+        ))}
 
         {/* Upload Trigger */}
         <button

@@ -15,6 +15,47 @@ import { useLanguage } from "../../../stores/languageStore";
 import Avatar from "../../../components/ui/Avatar";
 import Badge from "../../../components/ui/Badge";
 import { formatDateTime } from "../../../lib/utils";
+import { useAuthenticatedMediaUrl } from "../../../lib/authenticatedMedia";
+import { isSafeHttpUrlOrRelative } from "../../../lib/fileValidation";
+
+interface PostMediaItemProps {
+  mediaUrl: string;
+  mediaType: string | number;
+}
+
+function PostMediaItem({ mediaUrl, mediaType }: PostMediaItemProps) {
+  const trimmedUrl = typeof mediaUrl === "string" ? mediaUrl.trim() : "";
+  const safeUrl =
+    trimmedUrl && isSafeHttpUrlOrRelative(trimmedUrl) ? trimmedUrl : null;
+  const { url: resolvedUrl } = useAuthenticatedMediaUrl(safeUrl);
+  const isVideo =
+    String(mediaType).toLowerCase() === "video" || Number(mediaType) === 1;
+
+  if (!resolvedUrl) {
+    return (
+      <div className="w-full h-40 rounded-lg border border-gray-100 bg-gray-100 animate-pulse" />
+    );
+  }
+
+  if (isVideo) {
+    return (
+      <video
+        src={resolvedUrl}
+        controls
+        preload="metadata"
+        className="w-full h-40 object-cover rounded-lg border border-gray-100 bg-black"
+      />
+    );
+  }
+
+  return (
+    <img
+      src={resolvedUrl}
+      alt="attachment"
+      className="w-full h-40 object-cover rounded-lg border border-gray-100 bg-gray-50"
+    />
+  );
+}
 
 export default function PostDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -185,11 +226,10 @@ export default function PostDetailPage() {
               </h3>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {post.media.map((m) => (
-                  <img
+                  <PostMediaItem
                     key={m.postMediaId}
-                    src={m.mediaUrl}
-                    alt="attachment"
-                    className="w-full h-40 object-cover rounded-lg border border-gray-100 bg-gray-50"
+                    mediaUrl={m.mediaUrl}
+                    mediaType={m.mediaType}
                   />
                 ))}
               </div>

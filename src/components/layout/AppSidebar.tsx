@@ -176,7 +176,7 @@ const AppSidebar: React.FC = () => {
         permission: "bug_reports",
       },
       {
-        name: t.nav.letterReports || "Báo cáo nội dung",
+        name: t.nav.contentReports || "Báo cáo nội dung",
         icon: <FileWarning size={20} />,
         path: "/reports",
         permission: "letter_reports",
@@ -320,19 +320,17 @@ const AppSidebar: React.FC = () => {
                                   setSubmenuOverride("auto")
                                   if (isMobileOpen) toggleMobileSidebar()
                                 }}
-                                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 group ${
-                                  isActive(subItem.path)
-                                    ? "bg-primary/10 text-primary font-semibold shadow-xs"
-                                    : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                                }`}
+                                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 group ${isActive(subItem.path)
+                                  ? "bg-primary/10 text-primary font-semibold shadow-xs"
+                                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                                  }`}
                               >
                                 {subItem.icon && (
                                   <span
-                                    className={`shrink-0 transition-colors ${
-                                      isActive(subItem.path)
-                                        ? "text-primary"
-                                        : "text-gray-400 group-hover:text-gray-600"
-                                    }`}
+                                    className={`shrink-0 transition-colors ${isActive(subItem.path)
+                                      ? "text-primary"
+                                      : "text-gray-400 group-hover:text-gray-600"
+                                      }`}
                                   >
                                     {subItem.icon}
                                   </span>

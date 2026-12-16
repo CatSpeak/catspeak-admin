@@ -7,9 +7,11 @@ const PROTECTED_PATH_PREFIXES = [
   "/api/payments/reports/",
   "/api/instructor-profile/media/",
   "/api/media/",
+  "/api/post/",
   "/admin/bug-reports/",
   "/payments/reports/",
   "/instructor-profile/media/",
+  "/post/",
 ];
 
 export function isProtectedMediaUrl(rawUrl?: string | null): boolean {

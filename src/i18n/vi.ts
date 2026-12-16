@@ -70,6 +70,7 @@ const vi = {
     feedback: "Phản hồi & Báo cáo",
     handleReports: "Xử lý báo cáo",
     letterReports: "Báo cáo thư",
+    contentReports: "Báo cáo nội dung",
     bugReports: "Báo cáo sự cố",
     finance: "Tài chính & Thanh toán",
     paymentReports: "Báo cáo thanh toán",
@@ -657,7 +658,7 @@ const vi = {
     invalidCoverType: "Ảnh bìa không hợp lệ. Chỉ cho phép JPG, PNG, hoặc WEBM.",
     selectVideoFile: "Vui lòng chọn hoặc thả tệp video để tải lên.",
     titleRequired: "Tiêu đề là bắt buộc.",
-    blockReel: "Chặn Reel",
+    blockReel: "Cập nhật quyền riêng tư",
     reelFlaggedWarning: "Reel bị cảnh báo",
     reelBlockedPublicView: "Reel bị ẩn khỏi công khai",
     reason: "Lý do",
@@ -841,6 +842,66 @@ const vi = {
     sendTestNow: "Gửi Thử Ngay",
   },
   reports: {
+    contentReports: {
+      title: "Báo cáo nội dung",
+      desc: "Quản lý tập trung tất cả báo cáo vi phạm cho Bản tin, Bản tin thế giới, Reels và Thư.",
+      pendingTotal: "Chờ xử lý",
+      highPending: "Mức độ Cao chờ duyệt",
+      resolvedTotal: "Đã xử lý",
+      breakdownTitle: "Phân loại đang chờ",
+      allTypes: "Tất cả",
+      typeReel: "Reels",
+      typeLetter: "Thư (Letter)",
+      typeNews: "Bản tin CatSpeak",
+      typeGlobalNews: "Bản tin thế giới",
+      typeComment: "Bình luận",
+      typePostComment: "Bình luận bài viết",
+      typeReelComment: "Bình luận Reel",
+      parentContentLabel: "Thuộc nội dung",
+      searchPlaceholder: "Tìm theo tiêu đề, danh mục, nội dung, người báo cáo...",
+      allStatuses: "Tất cả trạng thái",
+      allSeverities: "Tất cả mức độ",
+      statusPending: "Chờ xử lý",
+      statusApproved: "Đã xử lý",
+      statusDismissed: "Đã bỏ qua",
+      severityHigh: "Cao",
+      severityMedium: "Trung bình",
+      severityLow: "Thấp",
+      colId: "ID",
+      colType: "Loại",
+      colContent: "Nội dung bị báo cáo",
+      colAuthor: "Tác giả",
+      colReporter: "Người báo cáo",
+      colCategory: "Danh mục",
+      colSeverity: "Mức độ",
+      colStatus: "Trạng thái",
+      colReportedAt: "Thời gian báo cáo",
+      noReportsTitle: "Không có báo cáo nào",
+      noReportsDesc: "Không có báo cáo nội dung nào khớp với bộ lọc hiện tại.",
+      failedLoadReports: "Không thể tải danh sách báo cáo nội dung.",
+      detailTitle: "Chi tiết báo cáo nội dung",
+      targetMissing: "Nội dung gốc đã bị xóa hoặc không còn khả dụng.",
+      reportDescription: "Mô tả của người báo cáo",
+      noDescription: "Người báo cáo không nhập thêm mô tả.",
+      restoreHiddenLabel: "Khôi phục nội dung đang tự động ẩn về trạng thái hiển thị",
+      reasonLabel: "Lý do / Ghi chú xử lý",
+      reasonPlaceholder: "Nhập lý do cảnh báo, chặn nội dung hoặc ghi chú...",
+      reasonRequired: "Vui lòng nhập lý do khi cảnh báo hoặc chặn nội dung.",
+      dismissBtn: "Bỏ qua báo cáo",
+      warnBtn: "Cảnh báo",
+      blockBtn: "Chặn / Ẩn",
+      deleteBtn: "Xóa nội dung",
+      confirmDeleteBtn: "Xác nhận xóa vĩnh viễn?",
+      dismissSuccess: "Đã bỏ qua báo cáo thành công.",
+      dismissFailed: "Không thể bỏ qua báo cáo.",
+      resolveSuccess: "Đã xử lý báo cáo thành công.",
+      resolveFailed: "Không thể xử lý báo cáo.",
+      autoHiddenBadge: "Tự động ẩn (High)",
+      resolvedByLabel: "Đã xử lý bởi",
+      reportUnit: "báo cáo",
+      targetStatusLabel: "Trạng thái nội dung",
+      openPostHint: "Slug bài viết",
+    },
     letterReportsTitle: "Báo cáo thư",
     letterReportsDesc: "Thông tin bạn cần xử lý hôm nay.",
     reportedUserTitle: "Người dùng bị báo cáo",
@@ -1792,50 +1853,50 @@ const vi = {
     title: "Script tương tác",
     desc: "Quản lý bài đọc tương tác, từ khóa học thuật và tài liệu luyện đọc cho học viên trên toàn hệ thống",
     createBtn: "Tạo script mới",
-    
+
     selectedCount: "Đã chọn {count} script tương tác",
     applyToAll: "Áp dụng hành động cho tất cả mục đã đánh dấu:",
     publishBulk: "Xuất bản hàng loạt",
     draftBulk: "Chuyển về Nháp",
     deleteSelected: "Xóa đã chọn",
     deselect: "Bỏ chọn",
-    
+
     searchPlaceholder: "Tìm theo tiêu đề script hoặc từ khóa...",
     communityAll: "Cộng đồng: Tất cả",
     statusAll: "Trạng thái: Tất cả",
     published: "Đã xuất bản",
     draft: "Bản nháp",
-    
+
     colTitle: "Tiêu đề Script",
     colCommunity: "Cộng đồng",
     colHighlights: "Từ khóa",
     colStatus: "Trạng thái",
     colCreatedAt: "Ngày tạo",
     colActions: "Thao tác",
-    
+
     othersCount: "+{count} khác",
     highlightsCount: "{count} từ khóa",
     badgePublished: "● Xuất bản",
     badgeDraft: "● Bản nháp",
-    
+
     actionEdit: "Sửa nội dung",
     actionClone: "Nhân bản script",
     actionPreview: "Xem trước",
     actionPublish: "Xuất bản",
     actionDraft: "Chuyển sang Nháp",
     actionDelete: "Xóa script",
-    
+
     loadError: "Không thể tải danh sách script.",
     deleteSuccess: "Đã xóa {count} script.",
     deleteError: "Không thể xóa script.",
     statusUpdateSuccess: "Đã cập nhật trạng thái {count} script.",
     statusUpdateError: "Không thể cập nhật trạng thái.",
-    
+
     createTitle: "Tạo Script Mới",
     editTitle: "Chỉnh Sửa Script",
     cloneTitle: "Nhân Bản Script",
     unsavedWarning: "Bạn có thay đổi chưa lưu. Bạn có chắc chắn muốn rời khỏi?",
-    
+
     infoSection: "Thông tin Script",
     requiredLabel: "* Trường bắt buộc nhập",
     titleLabel: "Tiêu đề Script",
@@ -1858,14 +1919,14 @@ const vi = {
     highlightPhraseLabel: "Câu nổi bật (Tùy chọn)",
     highlightPhraseDesc: "1 câu/cụm Admin chọn để hiển thị italic phía dưới body text, tạo điểm nhấn ngữ pháp/idiom.",
     highlightPhrasePlaceholder: "Ví dụ: Trick or Treat",
-    
+
     featuresSection: "Từ khoá nổi bật",
     highlightsDesc: "Hệ thống sẽ tự động bắt các từ vựng/idiom quan trọng khi học viên đọc tới đoạn chứa chúng.",
     addHighlightBtn: "Thêm từ khoá",
     highlightEmpty: "Chưa có từ khoá nào. Bấm 'Thêm từ khoá' để bắt đầu.",
     phrasePlaceholder: "Từ khoá (VD: Catch red-handed)",
     notePlaceholder: "Giải nghĩa (Tùy chọn)",
-    
+
     setupSection: "Thiết lập cấu hình",
     previewLive: "Xem trước hiển thị (Live Preview)",
     desktopView: "Desktop",
@@ -1879,7 +1940,7 @@ const vi = {
     translateHighlightDesc: "Khi bật, câu nổi bật sẽ được dịch kèm trong panel",
     reportErrorTitle: "Cho phép báo lỗi dịch",
     reportErrorDesc: "Hiển thị nút gửi phản hồi bản dịch sai",
-    
+
     communitySection: "Cộng đồng áp dụng",
     communityEnTitle: "Cộng đồng Tiếng Anh",
     communityEnDesc: "3,420 học viên đang theo học",
@@ -1891,7 +1952,7 @@ const vi = {
     communityViDesc: "Đang mở",
     addCommunityBtn: "Thêm cộng đồng",
     communityWarning: "1 script có thể áp dụng cho nhiều cộng đồng. Hệ thống tự động liên kết từ điển tương ứng.",
-    
+
     statusSection: "Trạng thái & Thứ tự",
     statusPublishedLabel: "Xuất bản",
     statusDraftLabel: "Nháp",
@@ -1902,9 +1963,9 @@ const vi = {
     version: "Phiên bản quản lý:",
     accessRight: "Quyền truy cập:",
     accessPublic: "Công khai cho học viên",
-    
+
     saveBtn: "Hoàn tất & Cập nhật",
-    
+
     errTitleEmpty: "Tiêu đề không được để trống.",
     errTopicEmpty: "Chủ đề không được để trống.",
     errContentMin: "Nội dung script cần tối thiểu 50 ký tự.",
@@ -1913,12 +1974,12 @@ const vi = {
     toastCreateSuccess: "Script đã được xuất bản thành công.",
     toastDraftSuccess: "Đã lưu nháp.",
     toastSaveError: "Đã xảy ra lỗi khi lưu script.",
-    
+
     wipFormat: "Tính năng định dạng đang được phát triển.",
     wipRecord: "Tính năng ghi âm đang được phát triển.",
     wipCommunity: "Tính năng quản lý và thêm cộng đồng đang được phát triển.",
     autoSavedAt: "Đã lưu tự động lúc {time}",
-    
+
     previewSelectLanguage: "Chọn ngôn ngữ",
     previewTranslating: "Đang dịch...",
     previewTranslation: "Bản dịch cả đoạn văn:",
@@ -1941,7 +2002,7 @@ const vi = {
     saveHighlightBtn: "Lưu thẻ",
     translationConfigTitle: "Cấu hình dịch (Translation Settings)",
     translationConfigDesc: "Tùy biến hiển thị & hỗ trợ bản dịch AI",
-    
+
     createFormTitle: "Tạo Script tương tác",
     createFormDesc: "Biên tập script cho học viên với hệ thống tra cứu từ vựng và dịch thuật.",
     btnSaveDraft: "Lưu nháp",
@@ -1955,7 +2016,7 @@ const vi = {
 
     noTitle: "Chưa có tiêu đề",
     noContent: "Nhập nội dung bài đọc ở trên để xem trước hiển thị...",
-    
+
     charCount: "ký tự",
     wordsUnit: "từ",
     sentencesUnit: "câu",
@@ -1970,7 +2031,7 @@ const vi = {
     previewReportError: "Báo dịch chưa chuẩn",
     translateBtn: "Dịch sang {lang}",
 
-    
+
     previewTranslationTitle: "BẢN DỊCH CẢ ĐOẠN VĂN",
     previewTranslationPlaceholder: "Bấm \"{btn}\" để xem bản dịch AI.",
     previewSourceLangEn: "Tiếng Anh",
