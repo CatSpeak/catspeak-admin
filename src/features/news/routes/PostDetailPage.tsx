@@ -15,6 +15,7 @@ import { useLanguage } from "../../../stores/languageStore";
 import Avatar from "../../../components/ui/Avatar";
 import Badge from "../../../components/ui/Badge";
 import { formatDateTime } from "../../../lib/utils";
+import { resolveNewsMediaUrl } from "../utils/resolveNewsMediaUrl";
 
 export default function PostDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -184,14 +185,30 @@ export default function PostDetailPage() {
                 )}
               </h3>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {post.media.map((m) => (
-                  <img
-                    key={m.postMediaId}
-                    src={m.mediaUrl}
-                    alt="attachment"
-                    className="w-full h-40 object-cover rounded-lg border border-gray-100 bg-gray-50"
-                  />
-                ))}
+                {post.media.map((m) => {
+                  const resolvedSrc = resolveNewsMediaUrl(
+                    m.desktopUrl || m.mediaUrl,
+                  );
+                  if (!resolvedSrc) return null;
+                  const isVideo =
+                    String(m.mediaType).toLowerCase() === "video";
+                  return isVideo ? (
+                    <video
+                      key={m.postMediaId}
+                      src={resolveNewsMediaUrl(m.mediaUrl)}
+                      controls
+                      preload="metadata"
+                      className="w-full h-40 object-cover rounded-lg border border-gray-100 bg-black"
+                    />
+                  ) : (
+                    <img
+                      key={m.postMediaId}
+                      src={resolvedSrc}
+                      alt="attachment"
+                      className="w-full h-40 object-cover rounded-lg border border-gray-100 bg-gray-50"
+                    />
+                  );
+                })}
               </div>
             </div>
           )}

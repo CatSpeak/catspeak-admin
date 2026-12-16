@@ -1,6 +1,7 @@
 import type { AxiosProgressEvent } from "axios";
 import { axiosClient } from "../../../lib/axios";
 import { validateRasterImageFile } from "../../../lib/fileValidation";
+import { resolveNewsMediaUrl } from "../utils/resolveNewsMediaUrl";
 
 export interface UploadedPostEditorImage {
   url: string;
@@ -30,12 +31,23 @@ function isUsableUrl(value: string): boolean {
   }
 }
 
+function normalizeCandidateUrl(value: string): string {
+  const trimmed = value.trim();
+  if (isUsableUrl(trimmed)) return trimmed;
+  if (/^(?:covers|uploads|reels|post-media|posts)\//i.test(trimmed)) {
+    const resolved = resolveNewsMediaUrl(trimmed);
+    if (resolved && isUsableUrl(resolved)) return resolved;
+  }
+  return "";
+}
+
 function collectUrls(value: unknown, urls: string[]): void {
   if (!value) return;
 
   if (typeof value === "string") {
-    if (isUsableUrl(value) && !urls.includes(value)) {
-      urls.push(value);
+    const normalized = normalizeCandidateUrl(value);
+    if (normalized && !urls.includes(normalized)) {
+      urls.push(normalized);
     }
     return;
   }
@@ -51,11 +63,14 @@ function collectUrls(value: unknown, urls: string[]): void {
 
   for (const key of URL_KEYS) {
     const candidate = record[key];
-    if (typeof candidate === "string" && isUsableUrl(candidate)) {
-      if (!urls.includes(candidate)) {
-        urls.push(candidate);
+    if (typeof candidate === "string") {
+      const normalized = normalizeCandidateUrl(candidate);
+      if (normalized) {
+        if (!urls.includes(normalized)) {
+          urls.push(normalized);
+        }
+        return;
       }
-      return;
     }
   }
 
@@ -123,8 +138,13 @@ export async function uploadPostEditorImages(
     const urls: string[] = [];
     collectUrls(response.data, urls);
 
-    const url = urls[0];
-    if (!url) {
+    const rawUrl = urls[0];
+    const url = rawUrl
+      ? rawUrl.trim().startsWith("/") || /^https?:\/\//i.test(rawUrl.trim())
+        ? rawUrl.trim()
+        : resolveNewsMediaUrl(rawUrl)
+      : "";
+    if (!url || !isUsableUrl(url)) {
       throw new Error(`Upload completed for ${file.name}, but no URL returned.`);
     }
 
