@@ -35,4 +35,16 @@ describe("uploadPostEditorImages", () => {
       },
     ]);
   });
+
+  it("normalizes bare relative storage keys returned on local dev", async () => {
+    const postSpy = vi.spyOn(axiosClient, "post").mockResolvedValueOnce({
+      data: { url: "covers/local-cover.webp" },
+    });
+    const png = new File(["pngbytes"], "cover.png", { type: "image/png" });
+
+    const uploaded = await uploadPostEditorImages([png]);
+
+    expect(postSpy).toHaveBeenCalledTimes(1);
+    expect(uploaded[0].url).toMatch(/\/covers\/local-cover\.webp$/);
+  });
 });

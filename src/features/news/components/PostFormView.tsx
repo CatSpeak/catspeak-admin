@@ -17,6 +17,7 @@ import PostEditor from "./PostEditor";
 import SettingsSidebar from "./SettingsSidebar";
 import { MOCK_TAGS, isTopicMatchingCommunity } from "../constants";
 import { useLanguage } from "../../../stores/languageStore";
+import { resolveNewsMediaUrl } from "../utils/resolveNewsMediaUrl";
 
 type FormMode = "create" | "edit";
 
@@ -164,7 +165,7 @@ export default function PostFormView({
       setThumbnails(
         initialPost.media.map((m) => ({
           id: m.postMediaId,
-          src: m.mediaUrl,
+          src: resolveNewsMediaUrl(m.desktopUrl || m.mediaUrl),
           alt: "Existing media",
         })),
       );

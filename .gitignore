@@ -27,4 +27,8 @@ dist-ssr
 docs
 
 # SonarQube local
+.sonarqube/
+.scannerwork/
+.env.sonar
+SonarQube.Analysis.xml
 sonar-project.properties
