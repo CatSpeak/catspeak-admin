@@ -6,7 +6,6 @@ import {
   Globe,
   Mail,
   MessageSquare,
-  Newspaper,
   ShieldAlert,
   Trash2,
   User,
@@ -61,25 +60,6 @@ const getReportStatusBadgeType = (status: string): BadgeType => {
   }
 };
 
-const getTypeBadgeType = (targetType: string): BadgeType => {
-  switch (targetType) {
-    case "Reel":
-      return "Purple";
-    case "Letter":
-      return "Blue";
-    case "News":
-      return "Green";
-    case "GlobalNews":
-      return "Orange";
-    case "PostComment":
-      return "Blue";
-    case "ReelComment":
-      return "Purple";
-    default:
-      return "Gray";
-  }
-};
-
 export default function ContentReportDetailModal({
   report,
   isSubmitting,
@@ -122,8 +102,6 @@ export default function ContentReportDetailModal({
         return loc.typeReel;
       case "Letter":
         return loc.typeLetter;
-      case "News":
-        return loc.typeNews;
       case "GlobalNews":
         return loc.typeGlobalNews;
       case "PostComment":
@@ -134,6 +112,60 @@ export default function ContentReportDetailModal({
         return targetType;
     }
   };
+
+  const getSeverityLabel = (severity: string) => {
+    switch (severity.toLowerCase()) {
+      case "high":
+        return loc.severityHigh;
+      case "medium":
+        return loc.severityMedium;
+      case "low":
+        return loc.severityLow;
+      default:
+        return severity;
+    }
+  };
+
+  const getReportStatusLabel = (status: string) => {
+    switch (status.toLowerCase()) {
+      case "pending":
+        return loc.statusPending;
+      case "approved":
+        return loc.statusApproved;
+      case "dismissed":
+        return loc.statusDismissed;
+      default:
+        return status;
+    }
+  };
+
+  const getTargetStatusPresentation = (): {
+    type: BadgeType;
+    label: string;
+  } => {
+    if (!report.targetExists) {
+      return { type: "Red", label: t.reports.statusDeleted };
+    }
+    if (report.targetIsAutoHidden) {
+      return { type: "Orange", label: loc.autoHiddenBadge };
+    }
+    switch ((report.targetStatus || "Active").toLowerCase()) {
+      case "blocked":
+        return { type: "Red", label: loc.targetStatusBlocked };
+      case "deleted":
+        return { type: "Red", label: t.reports.statusDeleted };
+      case "hidden":
+        return { type: "Orange", label: loc.targetStatusHidden };
+      case "warned":
+        return { type: "Orange", label: loc.targetStatusWarned };
+      case "active":
+      case "public":
+      default:
+        return { type: "Green", label: loc.targetStatusActive };
+    }
+  };
+
+  const targetBadge = getTargetStatusPresentation();
 
   const handleActionWithReason = async (action: "Warn" | "Block") => {
     const trimmed = reason.trim();
@@ -272,11 +304,7 @@ export default function ContentReportDetailModal({
           />
         ) : (
           <div className="h-32 bg-gray-100 flex items-center justify-center text-gray-400">
-            {report.targetType === "News" ? (
-              <Newspaper className="w-8 h-8" />
-            ) : (
-              <Globe className="w-8 h-8" />
-            )}
+            <Globe className="w-8 h-8" />
           </div>
         )}
         <div className="p-4 space-y-2">
@@ -322,14 +350,21 @@ export default function ContentReportDetailModal({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => !isSubmitting && onClose()}
-            className="p-2 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
-            aria-label={t.common.close || "Close"}
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2.5">
+            <Badge
+              type={getReportStatusBadgeType(report.status)}
+              showDot
+              title={getReportStatusLabel(report.status)}
+            />
+            <button
+              type="button"
+              onClick={() => !isSubmitting && onClose()}
+              className="p-2 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
+              aria-label={t.common.close || "Close"}
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Body */}
@@ -337,48 +372,19 @@ export default function ContentReportDetailModal({
           <div className="lg:col-span-5">{renderPreviewPanel()}</div>
 
           <div className="lg:col-span-7 space-y-5">
-            {/* Badges */}
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge
-                type={getTypeBadgeType(report.targetType)}
-                title={getTypeLabel(report.targetType)}
-              />
-              <Badge
-                type={getSeverityBadgeType(report.severity)}
-                showDot
-                title={`${loc.colSeverity}: ${report.severity}`}
-              />
-              <Badge
-                type={getReportStatusBadgeType(report.status)}
-                showDot
-                title={`${loc.colStatus}: ${report.status}`}
-              />
-              {report.targetStatus && (
-                <Badge
-                  type={
-                    report.targetStatus === "Blocked" ||
-                    report.targetStatus === "Deleted"
-                      ? "Red"
-                      : report.targetStatus === "Hidden" ||
-                          report.targetStatus === "Warned"
-                        ? "Orange"
-                        : "Green"
-                  }
-                  showDot
-                  title={`${loc.targetStatusLabel}: ${report.targetStatus}`}
-                />
-              )}
-              {report.targetIsAutoHidden && (
-                <Badge type="Red" title={loc.autoHiddenBadge} />
-              )}
-            </div>
-
             {/* Target Summary */}
             <div className="p-4 rounded-2xl bg-gray-50 border border-gray-100 space-y-2">
-              <h4 className="text-sm font-bold text-gray-900">
-                {report.targetTitle ||
-                  `${report.targetType} #${report.targetId}`}
-              </h4>
+              <div className="flex items-start justify-between gap-3">
+                <h4 className="text-sm font-bold text-gray-900 min-w-0">
+                  {report.targetTitle ||
+                    `${getTypeLabel(report.targetType)} #${report.targetId}`}
+                </h4>
+                <Badge
+                  type={targetBadge.type}
+                  showDot
+                  title={targetBadge.label}
+                />
+              </div>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-gray-500">
                 <span className="inline-flex items-center gap-1.5">
                   <User className="w-3.5 h-3.5" />
@@ -386,9 +392,7 @@ export default function ContentReportDetailModal({
                   <strong className="text-gray-700">
                     {report.targetAuthorUsername
                       ? `@${report.targetAuthorUsername}`
-                      : report.targetType === "News"
-                        ? "CatSpeak"
-                        : "—"}
+                      : "—"}
                   </strong>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
@@ -406,17 +410,24 @@ export default function ContentReportDetailModal({
             {/* Report Info */}
             <div className="p-4 rounded-2xl bg-rose-50/40 border border-rose-100 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="text-gray-600">
-                  {loc.colReporter}:{" "}
-                  <strong className="text-gray-900">
-                    {report.reporterUsername
-                      ? `@${report.reporterUsername}`
-                      : `#${report.reporterId}`}
-                  </strong>
-                </span>
-                <span className="font-semibold text-rose-700">
-                  {loc.colCategory}: {report.category}
-                </span>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="text-gray-600">
+                    {loc.colReporter}:{" "}
+                    <strong className="text-gray-900">
+                      {report.reporterUsername
+                        ? `@${report.reporterUsername}`
+                        : `#${report.reporterId}`}
+                    </strong>
+                  </span>
+                  <span className="font-semibold text-rose-700">
+                    {loc.colCategory}: {report.category}
+                  </span>
+                </div>
+                <Badge
+                  type={getSeverityBadgeType(report.severity)}
+                  showDot
+                  title={`${loc.colSeverity}: ${getSeverityLabel(report.severity)}`}
+                />
               </div>
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1">

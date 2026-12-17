@@ -17,19 +17,27 @@ import Badge from "../../../components/ui/Badge";
 import { formatDateTime } from "../../../lib/utils";
 import { useAuthenticatedMediaUrl } from "../../../lib/authenticatedMedia";
 import { isSafeHttpUrlOrRelative } from "../../../lib/fileValidation";
+import { resolveNewsMediaUrl } from "../utils/resolveNewsMediaUrl";
 
 interface PostMediaItemProps {
   mediaUrl: string;
+  desktopUrl?: string | null;
   mediaType: string | number;
 }
 
-function PostMediaItem({ mediaUrl, mediaType }: PostMediaItemProps) {
-  const trimmedUrl = typeof mediaUrl === "string" ? mediaUrl.trim() : "";
-  const safeUrl =
-    trimmedUrl && isSafeHttpUrlOrRelative(trimmedUrl) ? trimmedUrl : null;
-  const { url: resolvedUrl } = useAuthenticatedMediaUrl(safeUrl);
+function PostMediaItem({
+  mediaUrl,
+  desktopUrl,
+  mediaType,
+}: PostMediaItemProps) {
   const isVideo =
-    String(mediaType).toLowerCase() === "video" || Number(mediaType) === 1;
+    String(mediaType).toLowerCase() === "video" || Number(mediaType) === 2;
+  const candidate = resolveNewsMediaUrl(
+    isVideo ? mediaUrl : desktopUrl || mediaUrl,
+  );
+  const safeUrl =
+    candidate && isSafeHttpUrlOrRelative(candidate) ? candidate : null;
+  const { url: resolvedUrl } = useAuthenticatedMediaUrl(safeUrl);
 
   if (!resolvedUrl) {
     return (
@@ -56,8 +64,6 @@ function PostMediaItem({ mediaUrl, mediaType }: PostMediaItemProps) {
     />
   );
 }
-import { resolveNewsMediaUrl } from "../utils/resolveNewsMediaUrl";
-
 export default function PostDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
@@ -225,47 +231,21 @@ export default function PostDetailPage() {
                 )}
               </h3>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {
-                  post.media.map((m) => (
-                    <PostMediaItem
-                      key={m.postMediaId}
-                      mediaUrl={m.mediaUrl}
-                      mediaType={m.mediaType}
-                    />
-                  ))
-                }
-                {post.media.map((m) => {
-                  const resolvedSrc = resolveNewsMediaUrl(
-                    m.desktopUrl || m.mediaUrl,
-                  );
-                  if (!resolvedSrc) return null;
-                  const isVideo =
-                    String(m.mediaType).toLowerCase() === "video";
-                  return isVideo ? (
-                    <video
-                      key={m.postMediaId}
-                      src={resolveNewsMediaUrl(m.mediaUrl)}
-                      controls
-                      preload="metadata"
-                      className="w-full h-40 object-cover rounded-lg border border-gray-100 bg-black"
-                    />
-                  ) : (
-                    <img
-                      key={m.postMediaId}
-                      src={resolvedSrc}
-                      alt="attachment"
-                      className="w-full h-40 object-cover rounded-lg border border-gray-100 bg-gray-50"
-                    />
-                  );
-                })}
-              </div >
-            </div >
-          )
-          }
-        </div >
+                {post.media.map((m) => (
+                  <PostMediaItem
+                    key={m.postMediaId}
+                    mediaUrl={m.mediaUrl}
+                    desktopUrl={m.desktopUrl}
+                    mediaType={m.mediaType}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
 
         {/* Sidebar Info */}
-        < div className="w-full lg:w-[320px] shrink-0 space-y-6" >
+        <div className="w-full lg:w-[320px] shrink-0 space-y-6">
           <div className="bg-white p-5 rounded-xl shadow-[0_2px_10px_rgba(0,0,0,0.04)] border border-gray-100/50 space-y-6">
             {/* Header section with Post ID */}
             <div className="flex items-center justify-between pb-4 border-b border-gray-100">
@@ -389,8 +369,8 @@ export default function PostDetailPage() {
               </div>
             </div>
           </div>
-        </div >
-      </div >
+        </div>
+      </div>
 
       <DeleteConfirmModal
         isOpen={showDeleteModal}
@@ -404,6 +384,6 @@ export default function PostDetailPage() {
         }}
         isDeleting={isDeleting}
       />
-    </div >
+    </div>
   );
 }

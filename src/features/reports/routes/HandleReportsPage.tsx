@@ -8,7 +8,6 @@ import {
   Layers,
   Mail,
   MessageSquare,
-  Newspaper,
   Search,
   ShieldAlert,
 } from "lucide-react";
@@ -78,12 +77,6 @@ export default function HandleReportsPage() {
       label: loc.typeLetter,
       icon: <Mail className="w-4 h-4" />,
       pendingCount: stats?.letterPending,
-    },
-    {
-      key: "News",
-      label: loc.typeNews,
-      icon: <Newspaper className="w-4 h-4" />,
-      pendingCount: stats?.newsPending,
     },
     {
       key: "GlobalNews",

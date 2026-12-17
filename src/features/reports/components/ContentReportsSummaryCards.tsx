@@ -16,7 +16,7 @@ export default function ContentReportsSummaryCards({
   const loc = t.reports.contentReports;
 
   const breakdownSubtitle = stats
-    ? `Reels: ${stats.reelPending} · Letter: ${stats.letterPending} · News: ${stats.newsPending} · Global: ${stats.globalNewsPending} · Comments: ${stats.commentPending}`
+    ? `Reels: ${stats.reelPending} · Letter: ${stats.letterPending} · Global: ${stats.globalNewsPending} · Comments: ${stats.commentPending}`
     : undefined;
 
   return (
@@ -56,7 +56,6 @@ export default function ContentReportsSummaryCards({
             ? (
                 stats.reelPending +
                 stats.letterPending +
-                stats.newsPending +
                 stats.globalNewsPending +
                 stats.commentPending
               ).toLocaleString()

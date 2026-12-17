@@ -3,7 +3,6 @@ import { axiosClient, getResponseData } from "../../../lib/axios";
 export type ContentReportTargetType =
   | "Reel"
   | "Letter"
-  | "News"
   | "GlobalNews"
   | "Comment"
   | "PostComment"
@@ -56,7 +55,6 @@ export interface ContentReportStatisticsDto {
   resolvedCount: number;
   reelPending: number;
   letterPending: number;
-  newsPending: number;
   globalNewsPending: number;
   commentPending: number;
 }

@@ -1,4 +1,4 @@
-import { Film, Globe, Mail, MessageSquare, Newspaper, ShieldAlert } from "lucide-react";
+import { Film, Globe, Mail, MessageSquare, ShieldAlert } from "lucide-react";
 import type { AdminContentReportDto } from "../api/contentReports";
 import Badge, { type BadgeType } from "../../../components/ui/Badge";
 import { formatDateTime } from "../../../lib/utils";
@@ -18,8 +18,6 @@ const getTypeBadgeType = (targetType: string): BadgeType => {
       return "Purple";
     case "Letter":
       return "Blue";
-    case "News":
-      return "Green";
     case "GlobalNews":
       return "Orange";
     case "PostComment":
@@ -53,30 +51,12 @@ const getReportStatusBadgeType = (status: string): BadgeType => {
   }
 };
 
-const getTargetStatusBadgeType = (status?: string | null): BadgeType => {
-  switch ((status || "").toLowerCase()) {
-    case "public":
-    case "active":
-      return "Green";
-    case "hidden":
-    case "warned":
-      return "Orange";
-    case "blocked":
-    case "deleted":
-      return "Red";
-    default:
-      return "Gray";
-  }
-};
-
 function renderTypeIcon(targetType: string) {
   switch (targetType) {
     case "Reel":
       return <Film className="w-4 h-4" />;
     case "Letter":
       return <Mail className="w-4 h-4" />;
-    case "News":
-      return <Newspaper className="w-4 h-4" />;
     case "GlobalNews":
       return <Globe className="w-4 h-4" />;
     case "PostComment":
@@ -129,8 +109,6 @@ export default function ContentReportsTable({
         return loc.typeReel;
       case "Letter":
         return loc.typeLetter;
-      case "News":
-        return loc.typeNews;
       case "GlobalNews":
         return loc.typeGlobalNews;
       case "PostComment":
@@ -139,6 +117,31 @@ export default function ContentReportsTable({
         return loc.typeReelComment;
       default:
         return targetType;
+    }
+  };
+
+  const getTargetStatusBadge = (
+    report: AdminContentReportDto,
+  ): { type: BadgeType; label: string } => {
+    if (!report.targetExists) {
+      return { type: "Red", label: t.reports.statusDeleted };
+    }
+    if (report.targetIsAutoHidden) {
+      return { type: "Orange", label: loc.autoHiddenBadge };
+    }
+    switch ((report.targetStatus || "Active").toLowerCase()) {
+      case "blocked":
+        return { type: "Red", label: loc.targetStatusBlocked };
+      case "deleted":
+        return { type: "Red", label: t.reports.statusDeleted };
+      case "hidden":
+        return { type: "Orange", label: loc.targetStatusHidden };
+      case "warned":
+        return { type: "Orange", label: loc.targetStatusWarned };
+      case "active":
+      case "public":
+      default:
+        return { type: "Green", label: loc.targetStatusActive };
     }
   };
 
@@ -244,6 +247,7 @@ export default function ContentReportsTable({
             const safeCover = isSafeMediaPreviewUrl(report.coverUrl)
               ? report.coverUrl!
               : null;
+            const targetBadge = getTargetStatusBadge(report);
 
             return (
               <tr
@@ -281,21 +285,10 @@ export default function ContentReportsTable({
                       </p>
                       <div className="mt-1 flex items-center gap-1.5">
                         <Badge
-                          type={getTargetStatusBadgeType(
-                            report.targetExists
-                              ? report.targetStatus
-                              : "Deleted",
-                          )}
+                          type={targetBadge.type}
                           showDot
-                          title={
-                            report.targetExists
-                              ? report.targetStatus || "Active"
-                              : t.reports.statusDeleted
-                          }
+                          title={targetBadge.label}
                         />
-                        {report.targetIsAutoHidden && (
-                          <Badge type="Red" title={loc.autoHiddenBadge} />
-                        )}
                       </div>
                     </div>
                   </div>
@@ -303,9 +296,7 @@ export default function ContentReportsTable({
                 <td className="px-4 py-3 text-sm text-gray-700 whitespace-nowrap">
                   {report.targetAuthorUsername
                     ? `@${report.targetAuthorUsername}`
-                    : report.targetType === "News"
-                      ? "CatSpeak"
-                      : "—"}
+                    : "—"}
                 </td>
                 <td className="px-4 py-3 text-sm text-gray-700 whitespace-nowrap">
                   {report.reporterUsername
