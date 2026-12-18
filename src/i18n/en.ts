@@ -69,6 +69,7 @@ const en = {
     feedback: "Feedback & Reports",
     handleReports: "Handle Reports",
     letterReports: "Letter Reports",
+    contentReports: "Content Reports",
     bugReports: "Bug Reports",
     finance: "Finance & Payments",
     paymentReports: "Payment Reports",
@@ -651,7 +652,7 @@ const en = {
     invalidCoverType: "Invalid cover image type. JPG, PNG, or WEBM allowed.",
     selectVideoFile: "Please select or drop a video file to upload.",
     titleRequired: "Title is required.",
-    blockReel: "Block Reel",
+    blockReel: "Update Privacy",
     reelFlaggedWarning: "Reel Flagged with Warning",
     reelBlockedPublicView: "Reel Blocked from Public View",
     reason: "Reason",
@@ -838,6 +839,69 @@ const en = {
     sendTestNow: "Send Test Now",
   },
   reports: {
+    contentReports: {
+      title: "Content Reports",
+      desc: "Unified moderation hub for reported Global News, Reels, Letters, and Comments.",
+      pendingTotal: "Pending Reports",
+      highPending: "High Severity Pending",
+      resolvedTotal: "Resolved",
+      breakdownTitle: "Pending Breakdown",
+      allTypes: "All",
+      typeReel: "Reels",
+      typeLetter: "Letters",
+      typeGlobalNews: "Global News",
+      typeComment: "Comments",
+      typePostComment: "Post Comment",
+      typeReelComment: "Reel Comment",
+      parentContentLabel: "Parent content",
+      searchPlaceholder: "Search by title, category, description, reporter...",
+      allStatuses: "All Statuses",
+      allSeverities: "All Severities",
+      statusPending: "Pending",
+      statusApproved: "Approved",
+      statusDismissed: "Dismissed",
+      severityHigh: "High",
+      severityMedium: "Medium",
+      severityLow: "Low",
+      colId: "ID",
+      colType: "Type",
+      colContent: "Reported Content",
+      colAuthor: "Author",
+      colReporter: "Reporter",
+      colCategory: "Category",
+      colSeverity: "Severity",
+      colStatus: "Status",
+      colReportedAt: "Reported At",
+      noReportsTitle: "No content reports found",
+      noReportsDesc: "No content reports match your current filters.",
+      failedLoadReports: "Failed to load content reports.",
+      detailTitle: "Content Report Details",
+      targetMissing: "Original content is unavailable or has been deleted.",
+      reportDescription: "Reporter Description",
+      noDescription: "No additional description provided by the reporter.",
+      restoreHiddenLabel: "Restore auto-hidden content back to active visibility",
+      reasonLabel: "Moderation Reason / Note",
+      reasonPlaceholder: "Enter reason for warning, blocking, or optional note...",
+      reasonRequired: "Please provide a reason when warning or blocking content.",
+      dismissBtn: "Dismiss Report",
+      warnBtn: "Warn",
+      blockBtn: "Block",
+      deleteBtn: "Delete Content",
+      confirmDeleteBtn: "Confirm permanent deletion?",
+      dismissSuccess: "Content report dismissed successfully.",
+      dismissFailed: "Failed to dismiss content report.",
+      resolveSuccess: "Content report resolved successfully.",
+      resolveFailed: "Failed to resolve content report.",
+      autoHiddenBadge: "Auto-hidden",
+      resolvedByLabel: "Resolved by",
+      reportUnit: "reports",
+      targetStatusLabel: "Content Status",
+      targetStatusActive: "Active",
+      targetStatusHidden: "Hidden",
+      targetStatusWarned: "Warned",
+      targetStatusBlocked: "Blocked",
+      openPostHint: "Post slug",
+    },
     letterReportsTitle: "Letter Reports",
     letterReportsDesc: "Here is the information you need to handle today.",
     reportedUserTitle: "Reported Users",
@@ -1778,50 +1842,50 @@ const en = {
     title: "Interactive Scripts",
     desc: "Manage interactive reading materials, academic keywords, and reading practice materials for students across the system",
     createBtn: "Create new script",
-    
+
     selectedCount: "{count} interactive scripts selected",
     applyToAll: "Apply action to all marked items:",
     publishBulk: "Publish in bulk",
     draftBulk: "Move to Draft",
     deleteSelected: "Delete selected",
     deselect: "Deselect",
-    
+
     searchPlaceholder: "Search by script title or keyword...",
     communityAll: "Community: All",
     statusAll: "Status: All",
     published: "Published",
     draft: "Draft",
-    
+
     colTitle: "Script Title",
     colCommunity: "Community",
     colHighlights: "Highlights",
     colStatus: "Status",
     colCreatedAt: "Created At",
     colActions: "Actions",
-    
+
     othersCount: "+{count} others",
     highlightsCount: "{count} keywords",
     badgePublished: "● Published",
     badgeDraft: "● Draft",
-    
+
     actionEdit: "Edit content",
     actionClone: "Clone script",
     actionPreview: "Preview",
     actionPublish: "Publish",
     actionDraft: "Move to Draft",
     actionDelete: "Delete script",
-    
+
     loadError: "Failed to load script list.",
     deleteSuccess: "Deleted {count} scripts.",
     deleteError: "Failed to delete scripts.",
     statusUpdateSuccess: "Updated status of {count} scripts.",
     statusUpdateError: "Failed to update status.",
-    
+
     createTitle: "Create New Script",
     editTitle: "Edit Script",
     cloneTitle: "Clone Script",
     unsavedWarning: "You have unsaved changes. Are you sure you want to leave?",
-    
+
     infoSection: "Script Information",
     requiredLabel: "* Required field",
     titleLabel: "Script Title",
@@ -1844,14 +1908,14 @@ const en = {
     highlightPhraseLabel: "Highlight Phrase (Optional)",
     highlightPhraseDesc: "1 phrase chosen by Admin to display in italics below body text for grammar/idiom focus.",
     highlightPhrasePlaceholder: "E.g.: Trick or Treat",
-    
+
     featuresSection: "Highlight Keywords",
     highlightsDesc: "The system will automatically catch important vocabulary/idioms when students read the section containing them.",
     addHighlightBtn: "Add keyword",
     highlightEmpty: "No keywords yet. Click 'Add keyword' to start.",
     phrasePlaceholder: "Keyword (E.g.: Catch red-handed)",
     notePlaceholder: "Explanation (Optional)",
-    
+
     setupSection: "Configuration Setup",
     previewLive: "Live Preview",
     desktopView: "Desktop",
@@ -1865,7 +1929,7 @@ const en = {
     translateHighlightDesc: "When enabled, the highlight phrase will also be translated in the panel",
     reportErrorTitle: "Allow translation error reports",
     reportErrorDesc: "Show a button to submit translation errors",
-    
+
     communitySection: "Applied Communities",
     communityEnTitle: "English Community",
     communityEnDesc: "3,420 active students",
@@ -1877,7 +1941,7 @@ const en = {
     communityViDesc: "Now open",
     addCommunityBtn: "Add community",
     communityWarning: "1 script can apply to multiple communities. The system automatically links the corresponding dictionaries.",
-    
+
     statusSection: "Status & Ordering",
     statusPublishedLabel: "Publish",
     statusDraftLabel: "Draft",
@@ -1888,9 +1952,9 @@ const en = {
     version: "Managed version:",
     accessRight: "Access right:",
     accessPublic: "Public for students",
-    
+
     saveBtn: "Complete & Update",
-    
+
     errTitleEmpty: "Title cannot be empty.",
     errTopicEmpty: "Topic cannot be empty.",
     errContentMin: "Script content requires a minimum of 50 characters.",
@@ -1899,12 +1963,12 @@ const en = {
     toastCreateSuccess: "Script published successfully.",
     toastDraftSuccess: "Saved as draft.",
     toastSaveError: "An error occurred while saving the script.",
-    
+
     wipFormat: "Formatting feature is under development.",
     wipRecord: "Recording feature is under development.",
     wipCommunity: "Community management feature is under development.",
     autoSavedAt: "Auto-saved at {time}",
-    
+
     previewSelectLanguage: "Select language",
     previewTranslating: "Translating...",
     previewTranslation: "Contextual translation by Cat Speak AI:",
@@ -1927,7 +1991,7 @@ const en = {
     saveHighlightBtn: "Save Card",
     translationConfigTitle: "Translation Settings",
     translationConfigDesc: "Customize display & AI translation support",
-    
+
     createFormTitle: "Create Interactive Script",
     createFormDesc: "Edit script for students with vocabulary lookup and translation systems.",
     btnSaveDraft: "Save Draft",
@@ -1941,7 +2005,7 @@ const en = {
 
     noTitle: "Untitled",
     noContent: "Enter reading content above to see live preview...",
-    
+
     charCount: "characters",
     wordsUnit: "words",
     sentencesUnit: "sentences",
@@ -1956,7 +2020,7 @@ const en = {
     previewReportError: "Report incorrect translation",
     translateBtn: "Translate to {lang}",
 
-    
+
     previewTranslationTitle: "FULL PARAGRAPH TRANSLATION",
     previewTranslationPlaceholder: "Tap \"{btn}\" to view the AI translation.",
     previewSourceLangEn: "English",

@@ -66,6 +66,7 @@ const zh = {
     feedback: "反馈与举报",
     handleReports: "处理举报",
     letterReports: "信件举报",
+    contentReports: "内容举报",
     bugReports: "故障与错误报告",
     finance: "财务与支付",
     paymentReports: "支付举报",
@@ -634,7 +635,7 @@ const zh = {
     invalidCoverType: "封面图片类型无效。允许 JPG、PNG 或 WEBM。",
     selectVideoFile: "请选择或拖放要上传的视频文件。",
     titleRequired: "标题为必填项。",
-    blockReel: "封禁 Reel",
+    blockReel: "更新隐私权限",
     reelFlaggedWarning: "Reel 被标记警告",
     reelBlockedPublicView: "Reel 已被从公共视图中封禁",
     reason: "原因",
@@ -810,6 +811,69 @@ const zh = {
     sendTestNow: "发送测试",
   },
   reports: {
+    contentReports: {
+      title: "内容举报",
+      desc: "统一审核全球资讯、Reels、信件和评论的举报记录。",
+      pendingTotal: "待处理举报",
+      highPending: "高风险待处理",
+      resolvedTotal: "已处理",
+      breakdownTitle: "待处理分类统计",
+      allTypes: "全部",
+      typeReel: "Reels",
+      typeLetter: "信件",
+      typeGlobalNews: "全球资讯",
+      typeComment: "评论",
+      typePostComment: "帖子评论",
+      typeReelComment: "Reel 评论",
+      parentContentLabel: "所属内容",
+      searchPlaceholder: "按标题、类型、说明或举报人搜索...",
+      allStatuses: "全部状态",
+      allSeverities: "全部严重程度",
+      statusPending: "待处理",
+      statusApproved: "已处理",
+      statusDismissed: "已忽略",
+      severityHigh: "高",
+      severityMedium: "中",
+      severityLow: "低",
+      colId: "ID",
+      colType: "类型",
+      colContent: "被举报内容",
+      colAuthor: "作者",
+      colReporter: "举报人",
+      colCategory: "举报分类",
+      colSeverity: "严重程度",
+      colStatus: "状态",
+      colReportedAt: "举报时间",
+      noReportsTitle: "暂无内容举报",
+      noReportsDesc: "没有符合当前筛选条件的内容举报。",
+      failedLoadReports: "无法加载内容举报列表。",
+      detailTitle: "内容举报详情",
+      targetMissing: "原始内容已被删除或不可用。",
+      reportDescription: "举报详情说明",
+      noDescription: "举报人未填写额外说明。",
+      restoreHiddenLabel: "将自动隐藏的内容恢复为公开显示",
+      reasonLabel: "处理原因 / 备注",
+      reasonPlaceholder: "请输入警告、封禁原因或处理备注...",
+      reasonRequired: "警告或封禁内容时必须填写原因。",
+      dismissBtn: "忽略举报",
+      warnBtn: "警告",
+      blockBtn: "封禁 / 隐藏",
+      deleteBtn: "删除内容",
+      confirmDeleteBtn: "确认永久删除此内容？",
+      dismissSuccess: "已忽略该内容举报。",
+      dismissFailed: "忽略内容举报失败。",
+      resolveSuccess: "内容举报处理成功。",
+      resolveFailed: "处理内容举报失败。",
+      autoHiddenBadge: "自动隐藏",
+      resolvedByLabel: "处理人",
+      reportUnit: "条举报",
+      targetStatusLabel: "内容状态",
+      targetStatusActive: "显示中",
+      targetStatusHidden: "已隐藏",
+      targetStatusWarned: "已警告",
+      targetStatusBlocked: "已封禁",
+      openPostHint: "文章 Slug",
+    },
     letterReportsTitle: "信件举报",
     letterReportsDesc: "这里是您今天需要处理的信息。",
     reportedUserTitle: "被举报用户",
@@ -1749,50 +1813,50 @@ const zh = {
     title: "互动式脚本",
     desc: "管理学生在系统内的互动阅读材料、学术关键词和阅读练习材料",
     createBtn: "新建脚本",
-    
+
     selectedCount: "已选择{count}个互动式脚本",
     applyToAll: "对所有标记项目应用操作：",
     publishBulk: "批量发布",
     draftBulk: "转为草稿",
     deleteSelected: "删除所选",
     deselect: "取消选择",
-    
+
     searchPlaceholder: "按脚本标题或关键词搜索...",
     communityAll: "社区：全部",
     statusAll: "状态：全部",
     published: "已发布",
     draft: "草稿",
-    
+
     colTitle: "脚本标题",
     colCommunity: "社区",
     colHighlights: "关键词",
     colStatus: "状态",
     colCreatedAt: "创建时间",
     colActions: "操作",
-    
+
     othersCount: "+{count}个其他",
     highlightsCount: "{count}个关键词",
     badgePublished: "● 已发布",
     badgeDraft: "● 草稿",
-    
+
     actionEdit: "编辑内容",
     actionClone: "克隆脚本",
     actionPreview: "预览",
     actionPublish: "发布",
     actionDraft: "转为草稿",
     actionDelete: "删除脚本",
-    
+
     loadError: "无法加载脚本列表。",
     deleteSuccess: "已删除{count}个脚本。",
     deleteError: "删除脚本失败。",
     statusUpdateSuccess: "已更新{count}个脚本的状态。",
     statusUpdateError: "更新状态失败。",
-    
+
     createTitle: "新建脚本",
     editTitle: "编辑脚本",
     cloneTitle: "克隆脚本",
     unsavedWarning: "您有未保存的更改，确定要离开吗？",
-    
+
     infoSection: "脚本信息",
     requiredLabel: "* 必填字段",
     titleLabel: "脚本标题",
@@ -1815,14 +1879,14 @@ const zh = {
     highlightPhraseLabel: "高亮短语（可选）",
     highlightPhraseDesc: "由管理员选择1个短语，以斜体显示在正文下方，用于语法/成语重点。",
     highlightPhrasePlaceholder: "例：Trick or Treat",
-    
+
     featuresSection: "高亮关键词",
     highlightsDesc: "系统将在学生阅读包含这些词的段落时自动捕捉重要词汇/成语。",
     addHighlightBtn: "添加关键词",
     highlightEmpty: "暂无关键词。点击‘添加关键词’开始。",
     phrasePlaceholder: "关键词（例：Catch red-handed）",
     notePlaceholder: "解释（可选）",
-    
+
     setupSection: "配置设置",
     previewLive: "实时预览",
     desktopView: "桌面端",
@@ -1836,7 +1900,7 @@ const zh = {
     translateHighlightDesc: "启用后，高亮短语也将在面板中一并翻译",
     reportErrorTitle: "允许举报翻译错误",
     reportErrorDesc: "显示提交翻译错误的按鈕",
-    
+
     communitySection: "适用社区",
     communityEnTitle: "英语社区",
     communityEnDesc: "3,420名在读学生",
@@ -1848,7 +1912,7 @@ const zh = {
     communityViDesc: "现已开放",
     addCommunityBtn: "添加社区",
     communityWarning: "一个脚本可以应用于多个社区。系统会自动链接相应的词典。",
-    
+
     statusSection: "状态与排序",
     statusPublishedLabel: "发布",
     statusDraftLabel: "草稿",
@@ -1859,9 +1923,9 @@ const zh = {
     version: "管理版本：",
     accessRight: "访问权限：",
     accessPublic: "对学生公开",
-    
+
     saveBtn: "完成并更新",
-    
+
     errTitleEmpty: "标题不能为空。",
     errTopicEmpty: "主题不能为空。",
     errContentMin: "脚本内容至少需耆50个字符。",
@@ -1870,12 +1934,12 @@ const zh = {
     toastCreateSuccess: "脚本已成功发布。",
     toastDraftSuccess: "已保存为草稿。",
     toastSaveError: "保存脚本时出现错误。",
-    
+
     wipFormat: "格式化功能正在开发中。",
     wipRecord: "录音功能正在开发中。",
     wipCommunity: "社区管理功能正在开发中。",
     autoSavedAt: "自动保存于 {time}",
-    
+
     previewSelectLanguage: "选择语言",
     previewTranslating: "翻译中...",
     previewTranslation: "Cat Speak AI 上下文翻译：",
@@ -1898,7 +1962,7 @@ const zh = {
     saveHighlightBtn: "保存卡片",
     translationConfigTitle: "翻译设置",
     translationConfigDesc: "自定义显示 & AI翻译支持",
-    
+
     createFormTitle: "创建交互式脚本",
     createFormDesc: "使用词汇查询和翻译系统为学生编辑脚本。",
     btnSaveDraft: "保存草稿",
@@ -1912,7 +1976,7 @@ const zh = {
 
     noTitle: "无标题",
     noContent: "在上方输入阅读内容以查看实时预览...",
-    
+
     charCount: "个字符",
     wordsUnit: "个词",
     sentencesUnit: "句",
@@ -1927,7 +1991,7 @@ const zh = {
     previewReportError: "举报翻译错误",
     translateBtn: "翻译为 {lang}",
 
-    
+
     previewTranslationTitle: "全段落翻译",
     previewTranslationPlaceholder: "点击 \"{btn}\" 查看AI翻译。",
     previewSourceLangEn: "英语",

@@ -15,8 +15,55 @@ import { useLanguage } from "../../../stores/languageStore";
 import Avatar from "../../../components/ui/Avatar";
 import Badge from "../../../components/ui/Badge";
 import { formatDateTime } from "../../../lib/utils";
+import { useAuthenticatedMediaUrl } from "../../../lib/authenticatedMedia";
+import { isSafeHttpUrlOrRelative } from "../../../lib/fileValidation";
 import { resolveNewsMediaUrl } from "../utils/resolveNewsMediaUrl";
 
+interface PostMediaItemProps {
+  mediaUrl: string;
+  desktopUrl?: string | null;
+  mediaType: string | number;
+}
+
+function PostMediaItem({
+  mediaUrl,
+  desktopUrl,
+  mediaType,
+}: PostMediaItemProps) {
+  const isVideo =
+    String(mediaType).toLowerCase() === "video" || Number(mediaType) === 2;
+  const candidate = resolveNewsMediaUrl(
+    isVideo ? mediaUrl : desktopUrl || mediaUrl,
+  );
+  const safeUrl =
+    candidate && isSafeHttpUrlOrRelative(candidate) ? candidate : null;
+  const { url: resolvedUrl } = useAuthenticatedMediaUrl(safeUrl);
+
+  if (!resolvedUrl) {
+    return (
+      <div className="w-full h-40 rounded-lg border border-gray-100 bg-gray-100 animate-pulse" />
+    );
+  }
+
+  if (isVideo) {
+    return (
+      <video
+        src={resolvedUrl}
+        controls
+        preload="metadata"
+        className="w-full h-40 object-cover rounded-lg border border-gray-100 bg-black"
+      />
+    );
+  }
+
+  return (
+    <img
+      src={resolvedUrl}
+      alt="attachment"
+      className="w-full h-40 object-cover rounded-lg border border-gray-100 bg-gray-50"
+    />
+  );
+}
 export default function PostDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
@@ -152,13 +199,12 @@ export default function PostDetailPage() {
 
             <div className="ml-auto">
               <span
-                className={`inline-flex items-center px-2.5 py-1 text-xs font-semibold rounded-full capitalize ${
-                  post.privacy === "Public"
-                    ? "bg-green-50 text-green-700 border border-green-200"
-                    : post.privacy === "Private"
-                      ? "bg-red-50 text-red-700 border border-red-200"
-                      : "bg-amber-50 text-amber-700 border border-amber-200"
-                }`}
+                className={`inline-flex items-center px-2.5 py-1 text-xs font-semibold rounded-full capitalize ${post.privacy === "Public"
+                  ? "bg-green-50 text-green-700 border border-green-200"
+                  : post.privacy === "Private"
+                    ? "bg-red-50 text-red-700 border border-red-200"
+                    : "bg-amber-50 text-amber-700 border border-amber-200"
+                  }`}
               >
                 {typeof post.privacy === "string"
                   ? post.privacy.replace(/([A-Z])/g, " $1").trim()
@@ -185,30 +231,14 @@ export default function PostDetailPage() {
                 )}
               </h3>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {post.media.map((m) => {
-                  const resolvedSrc = resolveNewsMediaUrl(
-                    m.desktopUrl || m.mediaUrl,
-                  );
-                  if (!resolvedSrc) return null;
-                  const isVideo =
-                    String(m.mediaType).toLowerCase() === "video";
-                  return isVideo ? (
-                    <video
-                      key={m.postMediaId}
-                      src={resolveNewsMediaUrl(m.mediaUrl)}
-                      controls
-                      preload="metadata"
-                      className="w-full h-40 object-cover rounded-lg border border-gray-100 bg-black"
-                    />
-                  ) : (
-                    <img
-                      key={m.postMediaId}
-                      src={resolvedSrc}
-                      alt="attachment"
-                      className="w-full h-40 object-cover rounded-lg border border-gray-100 bg-gray-50"
-                    />
-                  );
-                })}
+                {post.media.map((m) => (
+                  <PostMediaItem
+                    key={m.postMediaId}
+                    mediaUrl={m.mediaUrl}
+                    desktopUrl={m.desktopUrl}
+                    mediaType={m.mediaType}
+                  />
+                ))}
               </div>
             </div>
           )}
