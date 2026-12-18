@@ -1,4 +1,5 @@
 import { axiosClient, getResponseData } from "../../../lib/axios";
+import { loadPostContent } from "./loadPostContent";
 import type { GetPostResponse, UpdatePostPayload } from "../types";
 
 /**
@@ -44,11 +45,12 @@ export const updatePost = async (
     );
   }
 
-  return getResponseData(
+  const response = await getResponseData(
     axiosClient.put<GetPostResponse>(`/post/${id}`, formData, {
       headers: {
         "Content-Type": "multipart/form-data",
       },
     }),
   );
+  return loadPostContent(response);
 };

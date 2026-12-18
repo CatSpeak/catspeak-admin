@@ -130,6 +130,8 @@ export interface Post {
   authorName: string;
   avatarUrl: string;
   content: string;
+  contentUrl?: string | null;
+  ContentUrl?: string | null;
   privacy: string;
   createDate: string;
   lastEdited: string;
