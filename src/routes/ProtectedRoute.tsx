@@ -55,7 +55,7 @@ export const PermissionGuardRoute = ({
 }) => {
   const { user } = useAuthStore();
   if (!user) return <Navigate to="/login" replace />;
-  if (user.roleId === 1 || user.roleId === 3 || user.roleName === "Admin")
+  if (user.roleId === 1 || user.roleName === "Admin")
     return children;
   if (user.permissions?.includes(permission)) return children;
   return <Navigate to="/" replace />;

@@ -61,11 +61,7 @@ const AppSidebar: React.FC = () => {
   const isPermitted = React.useCallback(
     (code?: string) => {
       if (!currentUser) return false
-      if (
-        currentUser.roleId === 1 ||
-        currentUser.roleId === 3 ||
-        currentUser.roleName === "Admin"
-      )
+      if (currentUser.roleId === 1 || currentUser.roleName === "Admin")
         return true // Admin full access
       if (!code) return true
       return currentUser.permissions?.includes(code) ?? false
