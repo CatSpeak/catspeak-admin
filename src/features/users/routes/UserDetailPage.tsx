@@ -36,6 +36,7 @@ import { DropdownItem } from "../../../components/ui/dropdown/DropdownItem";
 import { unlockUser } from "../api/unlockUser";
 import { activateUser } from "../api/activateUser";
 import { useSubmitLock } from "../../../lib/useSubmitLock";
+import UserTeacherTrustSection from "../components/UserTeacherTrustSection";
 
 export default function UserDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -363,6 +364,10 @@ export default function UserDetailPage() {
       </div>
     );
   }
+
+  const resolvedTeacherAccountId = user.isTeacherAccount
+    ? user.accountId
+    : (user.teacherAccountId ?? null);
 
   return (
     <div className="space-y-6 animate-fade-in pb-12">
@@ -1171,6 +1176,13 @@ export default function UserDetailPage() {
           </div>
         </div>
       </div>
+
+      {resolvedTeacherAccountId != null && (
+        <UserTeacherTrustSection
+          teacherAccountId={resolvedTeacherAccountId}
+          isDedicatedTeacherAccount={Boolean(user.isTeacherAccount)}
+        />
+      )}
     </div>
   );
 }

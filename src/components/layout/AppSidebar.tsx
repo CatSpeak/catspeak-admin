@@ -17,6 +17,7 @@ import {
   Gift,
   Coins,
   Percent,
+  ShieldCheck,
 } from "lucide-react"
 import CatSpeakLogo from "../../assets/catspeak_logo.svg"
 import CatSpeakIcon from "../../assets/catspeak_icon.svg"
@@ -162,7 +163,12 @@ const AppSidebar: React.FC = () => {
         permission: "instructor_applications",
       },
       {
-        section: t.nav.applications,
+        name: "Điểm tin cậy",
+        icon: <ShieldCheck size={20} />,
+        path: "/teacher-trust",
+        permission: "teacher_trust",
+      },
+      {
         name: t.nav.languageRequests,
         icon: <Languages size={20} />,
         path: "/language-requests",

@@ -46,6 +46,7 @@ const ScriptFormPage = lazy(() => import("../features/scripts/routes/ScriptFormP
 const TeacherReportsPage = lazy(() => import("../features/teacher-reports/routes/TeacherReportsPage"));
 const ContentModerationPage = lazy(() => import("../features/content-moderation/routes/ContentModerationPage"));
 const CommissionFeesPage = lazy(() => import("../features/commission-fees/routes/CommissionFeesPage"));
+const TeacherTrustPage = lazy(() => import("../features/teacher-trust/routes/TeacherTrustPage"));
 
 const wrap = (Component: React.ComponentType) => (
   <Suspense fallback={<PageLoader />}>
@@ -118,6 +119,7 @@ export const router = createBrowserRouter([
           { path: "news/:slug", element: guard(PostDetailPage, "news") },
           { path: "instructor-applications", element: guard(InstructorApplicationsPage, "instructor_applications") },
           { path: "instructor-applications/:id", element: guard(InstructorApplicationDetailPage, "instructor_applications") },
+          { path: "teacher-trust", element: guard(TeacherTrustPage, "teacher_trust") },
           { path: "language-requests", element: guard(LanguageRequestsPage, "language_requests") },
           { path: "language-requests/:id", element: guard(LanguageRequestDetailPage, "language_requests") },
           { path: "reels", element: guard(ReelsPage, "reels") },

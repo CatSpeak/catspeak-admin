@@ -4,11 +4,13 @@ import { isSafeHttpUrlOrRelative } from "./fileValidation";
 
 const PROTECTED_PATH_PREFIXES = [
   "/api/admin/bug-reports/",
+  "/api/admin/teacher-trust/",
   "/api/payments/reports/",
   "/api/instructor-profile/media/",
   "/api/media/",
   "/api/post/",
   "/admin/bug-reports/",
+  "/admin/teacher-trust/",
   "/payments/reports/",
   "/instructor-profile/media/",
   "/post/",
