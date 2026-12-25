@@ -22,6 +22,7 @@ const PaymentsPage = lazy(() => import("../features/payments/routes/PaymentsPage
 // const RefundsPage = lazy(() => import("../features/refunds/routes/RefundsPage"));
 const LiveChatPage = lazy(() => import("../features/chat/routes/LiveChatPage"));
 const NewsPage = lazy(() => import("../features/news/routes/NewsPage"));
+const TrendReviewPage = lazy(() => import("../features/news/routes/TrendReviewPage"));
 const CalendarPage = lazy(() => import("../features/calendar/routes/CalendarPage"));
 const RoomPage = lazy(() => import("../features/room/routes/RoomPage"));
 const ClassesPage = lazy(() => import("../features/classes/routes/ClassesPage"));
@@ -100,6 +101,7 @@ export const router = createBrowserRouter([
           // { path: "refunds", element: guard(RefundsPage, "payment_reports") },
           { path: "live-chat", element: wrap(LiveChatPage) },
           { path: "news", element: guard(NewsPage, "news") },
+          { path: "news/pending-review", element: guard(TrendReviewPage, "news") },
           { path: "calendar", element: guard(CalendarPage, "calendar") },
           { path: "room", element: guard(RoomPage, "room") },
           { path: "classes", element: guard(ClassesPage, "classes") },

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react"
 import {
   Plus,
   Newspaper,
+  ClipboardCheck,
   ImageIcon,
   Eye,
   Heart,
@@ -19,6 +20,7 @@ import { PageHeader } from "../../../components/ui/PageHeader"
 import Table from "../../../components/ui/table/Table"
 import { getPosts, type PostSortBy, type GetPostsParams } from "../api/getPosts"
 import { getTopics } from "../api/getTopics"
+import { getPendingTrendReviews } from "../api/trendReview"
 import { COMMUNITIES } from "../constants"
 import Badge from "../../../components/ui/Badge"
 import { useLanguage } from "../../../stores/languageStore"
@@ -44,6 +46,21 @@ export default function NewsPage() {
   const [analyticsData, setAnalyticsData] = useState<PostResponse | null>(null)
   const [analyticsLoading, setAnalyticsLoading] = useState<boolean>(false)
   const [analyticsError, setAnalyticsError] = useState<string | null>(null)
+  const [pendingReviewCount, setPendingReviewCount] = useState<number>(0)
+
+  useEffect(() => {
+    let active = true
+    getPendingTrendReviews()
+      .then((list) => {
+        if (active) setPendingReviewCount(list.length)
+      })
+      .catch(() => {
+        // Keep silent if queue count fails to load
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   useEffect(() => {
     if (selectedPeriod === "custom" && (!fromDate || !toDate)) {
@@ -95,6 +112,24 @@ export default function NewsPage() {
         title={t.news.title}
         desc={t.news.desc}
         rightButtons={[
+          <Button
+            key="trend-review"
+            variant="outline"
+            size="sm"
+            onClick={() => navigate("/news/pending-review")}
+            title={t.news.pendingCountLabel.replace(
+              "{count}",
+              String(pendingReviewCount),
+            )}
+          >
+            <ClipboardCheck className="w-4 h-4 mr-1" />
+            <span>{t.news.reviewPending}</span>
+            {pendingReviewCount > 0 && (
+              <span className="ml-2 inline-flex min-w-[20px] items-center justify-center rounded-full bg-red-600 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white">
+                {pendingReviewCount}
+              </span>
+            )}
+          </Button>,
           <Button
             key="create-post"
             variant="primary"
