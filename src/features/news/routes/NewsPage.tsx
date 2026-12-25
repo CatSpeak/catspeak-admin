@@ -20,7 +20,7 @@ import { PageHeader } from "../../../components/ui/PageHeader"
 import Table from "../../../components/ui/table/Table"
 import { getPosts, type PostSortBy, type GetPostsParams } from "../api/getPosts"
 import { getTopics } from "../api/getTopics"
-import { getPendingTrendReviews } from "../api/trendReview"
+import { getPendingTrendReviewCount } from "../api/trendReview"
 import { COMMUNITIES } from "../constants"
 import Badge from "../../../components/ui/Badge"
 import { useLanguage } from "../../../stores/languageStore"
@@ -50,9 +50,9 @@ export default function NewsPage() {
 
   useEffect(() => {
     let active = true
-    getPendingTrendReviews()
-      .then((list) => {
-        if (active) setPendingReviewCount(list.length)
+    getPendingTrendReviewCount()
+      .then((count) => {
+        if (active) setPendingReviewCount(count)
       })
       .catch(() => {
         // Keep silent if queue count fails to load
@@ -117,12 +117,13 @@ export default function NewsPage() {
             variant="outline"
             size="sm"
             onClick={() => navigate("/news/pending-review")}
+            className="whitespace-nowrap shrink-0 min-h-[44px]"
             title={t.news.pendingCountLabel.replace(
               "{count}",
               String(pendingReviewCount),
             )}
           >
-            <ClipboardCheck className="w-4 h-4 mr-1" />
+            <ClipboardCheck className="w-4 h-4 mr-1 shrink-0" />
             <span>{t.news.reviewPending}</span>
             {pendingReviewCount > 0 && (
               <span className="ml-2 inline-flex min-w-[20px] items-center justify-center rounded-full bg-red-600 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white">
@@ -135,8 +136,9 @@ export default function NewsPage() {
             variant="primary"
             size="sm"
             onClick={() => navigate("/news/create")}
+            className="whitespace-nowrap shrink-0 min-h-[44px]"
           >
-            <Plus className="w-4 h-4 mr-1" />
+            <Plus className="w-4 h-4 mr-1 shrink-0" />
             {t.news.createPost}
           </Button>,
         ]}

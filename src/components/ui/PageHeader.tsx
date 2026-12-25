@@ -14,13 +14,13 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   rightButtons,
 }) => {
   return (
-    <div className="w-full flex flex-col md:flex-row md:justify-between gap-4">
+    <div className="w-full flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-3">
       {/* Khối bên trái: Icon + Nội dung tiêu đề */}
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2.5 min-w-0">
         <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
           {icon}
         </div>
-        <div>
+        <div className="min-w-0">
           <h1 className="text-2xl font-bold text-gray-900 leading-tight">
             {title}
           </h1>
@@ -30,7 +30,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
 
       {/* Khối bên phải: Các nút chức năng */}
       {rightButtons && rightButtons.length > 0 && (
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
           {rightButtons.map((button, index) => (
             <React.Fragment key={index}>{button}</React.Fragment>
           ))}

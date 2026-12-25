@@ -61,6 +61,9 @@ export default function PostFormView({
           initialPost.languageCommunity as LanguageCommunity,
         );
       }
+      if (initialPost.privacy) {
+        setPrivacy(initialPost.privacy === "Public" ? "Public" : "Private");
+      }
       if (initialPost.topics) {
         const postCommunity =
           (initialPost.languageCommunity as LanguageCommunity) || "All";
@@ -83,7 +86,11 @@ export default function PostFormView({
 
   const [content, setContent] = useState(initialPost?.content || "");
   const [privacy, setPrivacy] = useState<"Public" | "Private">(
-    (initialPost?.privacy as "Public" | "Private") || "Public",
+    mode === "edit"
+      ? initialPost?.privacy === "Public"
+        ? "Public"
+        : "Private"
+      : (initialPost?.privacy as "Public" | "Private") || "Public",
   );
 
   const [publishDate, setPublishDate] = useState("");
@@ -300,7 +307,7 @@ export default function PostFormView({
         )}
 
         {/* Title Editor */}
-        <div className="pt-2">
+        <div className="pt-2 space-y-1">
           <CharCountInput
             value={title}
             onChange={setTitle}
@@ -308,6 +315,7 @@ export default function PostFormView({
             maxLength={100}
             className="text-2xl font-extrabold text-gray-900 border-none pb-0"
           />
+          <p className="text-xs text-gray-500">{t.news.titleMaxHint}</p>
         </div>
 
         {/* Slug field */}
